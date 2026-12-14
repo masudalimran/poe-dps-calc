@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PoE item DPS</title>
-<meta name="claude:search" content="A colour-coded Path of Exile DPS calculator. Type in or paste a weapon's damage ranges, attack speed and crit stats to see total, physical and elemental DPS, a donut chart of each damage type's share, and a visual crit breakdown. Pasted items also show defensive totals such as resistances, life and energy shield. A second tab takes the added damage on any ring, gloves, boots, body armour, belt, amulet or jewel and shows the DPS it adds. Dark page with gold trim, forms on the left and results on the right.">
+<meta name="claude:search" content="A colour-coded Path of Exile DPS calculator with a premium black and silver interface. Type in or paste a weapon's damage ranges, attack speed and crit stats to see total, physical and elemental DPS, a donut chart of each damage type's share, and a visual crit breakdown. Pasted items also show defensive totals such as resistances, life, energy shield, and strength-derived life using the selected game's rules. A second tab takes the added damage on any ring, gloves, boots, body armour, belt, amulet or jewel and shows the DPS it adds.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: header with tab switch, forms left, one big colour-coded result card right (sticky), DPS button pinned to the bottom on phones. */
 :root{
-  --bg:#0b0a09;--panel:#14110d;--panel2:#1b1712;--line:#2f2820;--text:#efe6d3;--muted:#a79f8f;--gold:#e3b660;--gold-dim:#8f7240;
+  --bg:#050608;--panel:#0c0e11;--panel2:#12151a;--line:#282c33;--text:#edf0f5;--muted:#969daa;--gold:#d8dde5;--gold-dim:#747c88;
   --good:#7cc27a;--bad:#ff8d76;--warn:#f2b84b;
   --phys:#d3d6dc;--fire:#ff6b3d;--cold:#52b6ff;--lightning:#ffd83d;--chaos:#c86bf0;
   --display:'Cinzel',Georgia,serif;--body:'Source Sans 3',system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -20,7 +20,7 @@
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:radial-gradient(1200px 500px at 50% -120px,#21180d 0%,var(--bg) 70%) no-repeat,var(--bg);background-attachment:fixed;color:var(--text);font:16px/1.45 var(--body);padding-bottom:84px;min-height:100%}
+body{background:radial-gradient(1200px 500px at 50% -120px,#161a20 0%,var(--bg) 70%) no-repeat,var(--bg);background-attachment:fixed;color:var(--text);font:16px/1.45 var(--body);padding-bottom:84px;min-height:100%}
 </style>
 </head>
 <body>
@@ -31,14 +31,14 @@ body{background:radial-gradient(1200px 500px at 50% -120px,#21180d 0%,var(--bg) 
 .brand svg{flex:none}
 h1{font:700 26px/1.1 var(--display);letter-spacing:.05em;color:var(--gold);margin:0}
 .sub{margin:3px 0 0;color:var(--muted);font-size:14px}
-.seg{display:inline-flex;background:#0f0d0a;border:1px solid var(--line);border-radius:999px;padding:4px;gap:2px}
+.seg{display:inline-flex;background:#090b0e;border:1px solid var(--line);border-radius:999px;padding:4px;gap:2px}
 .seg button{background:none;border:0;color:var(--muted);font:600 15px var(--body);padding:9px 22px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s}
 .seg button:hover{color:var(--text)}
-.seg button[aria-selected=true]{background:var(--gold);color:#1a1309}
+.seg button[aria-selected=true]{background:var(--gold);color:#111318}
 .wrap{max-width:1120px;margin:0 auto;padding:8px 16px 28px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:20px;align-items:start}
 .left,.right{display:grid;gap:16px;min-width:0}
-.right{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3a3125 transparent;align-content:start}
+.right{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3a3f48 transparent;align-content:start}
 @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.right{position:static;max-height:none;overflow:visible}}
 .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0;scroll-margin-top:12px}
 .card[hidden]{display:none}
@@ -46,23 +46,26 @@ h2{font:700 12px/1.2 var(--display);letter-spacing:.14em;text-transform:uppercas
 .hint{color:var(--muted);font-size:14px;margin:0 0 10px}
 button{font:600 14px var(--body);color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 16px;cursor:pointer}
 button:hover{border-color:var(--gold-dim)}
-button.primary{background:var(--gold);color:#1a1309;border-color:var(--gold)}
-button.primary:hover{background:#efc678}
+button.primary{background:var(--gold);color:#111318;border-color:var(--gold)}
+button.primary:hover{background:#f2f4f7}
 button.quiet{background:none;border-color:transparent;color:var(--muted);padding:3px 8px;font-size:13px}
 button.quiet:hover{color:var(--text);border-color:var(--line)}
 button.ghost{background:none;border-color:var(--gold-dim);color:var(--gold)}
-button.ghost:hover{background:#241b0d}
+button.ghost:hover{background:#1b1e24}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-textarea,input{font:inherit;color:var(--text);background:#0f0d0a;border:1px solid var(--line);border-radius:8px;min-width:0}
+textarea,input{font:inherit;color:var(--text);background:#090b0e;border:1px solid var(--line);border-radius:8px;min-width:0}
+select{font:inherit;color:var(--text);background:#090b0e;border:1px solid var(--line);border-radius:8px}
 textarea{width:100%;padding:10px 12px;resize:vertical;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.4}
-textarea:focus,input:focus{border-color:var(--gold-dim);outline:none;box-shadow:0 0 0 3px rgba(227,182,96,.18)}
+textarea:focus,input:focus,select:focus{border-color:var(--gold-dim);outline:none;box-shadow:0 0 0 3px rgba(216,221,229,.16)}
 input[type=number]{padding:9px 11px;width:100%;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 input.bad{border-color:var(--bad)}
 .steps{display:flex;gap:6px 16px;flex-wrap:wrap;margin:0 0 12px;padding:0;list-style:none;counter-reset:s;color:var(--muted);font-size:14px}
 .steps li{counter-increment:s;display:flex;gap:7px;align-items:center}
-.steps li::before{content:counter(s);width:20px;height:20px;border-radius:50%;background:#2a2113;color:var(--gold);font:700 12px var(--body);display:grid;place-items:center}
+.steps li::before{content:counter(s);width:20px;height:20px;border-radius:50%;background:#1a1e24;color:var(--gold);font:700 12px var(--body);display:grid;place-items:center}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.game-choice{display:flex;align-items:center;gap:10px;margin:0 0 10px;color:var(--muted);font-size:13px}
+.game-choice select{padding:6px 10px}
 .pill{font-size:14px;color:var(--muted);display:none;align-items:center;gap:7px}
 .pill.ok,.pill.warn{display:inline-flex}
 .pill.ok{color:var(--good)}.pill.warn{color:var(--bad)}
@@ -82,11 +85,11 @@ input.bad{border-color:var(--bad)}
 .dmgwrap.caution .dmg{border-color:var(--warn)}
 input.caution{border-color:var(--warn)}
 .err.warn{color:var(--warn)}
-.err.warn::before{background:var(--warn);color:#241a05}
-.notice{background:#2a2209;border:1px solid #6e5518;color:var(--warn);border-radius:10px;padding:9px 12px;font-size:14px;margin-bottom:12px}
+.err.warn::before{background:var(--warn);color:#17140d}
+.notice{background:#1c1c18;border:1px solid #605338;color:var(--warn);border-radius:10px;padding:9px 12px;font-size:14px;margin-bottom:12px}
 .err{color:var(--bad);font-size:13px;margin:4px 0 0 4px;display:flex;gap:6px;align-items:center}
 .err:empty{display:none}
-.err:not(:empty)::before{content:"!";width:16px;height:16px;border-radius:50%;background:var(--bad);color:#1b0d09;font:700 11px var(--body);display:grid;place-items:center;flex:none}
+.err:not(:empty)::before{content:"!";width:16px;height:16px;border-radius:50%;background:var(--bad);color:#170d0d;font:700 11px var(--body);display:grid;place-items:center;flex:none}
 @media (max-width:560px){
   .dmg{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
   .dmg .nm{grid-column:1/-1}.avgb{grid-column:1/-1;text-align:left}
@@ -98,16 +101,16 @@ input.caution{border-color:var(--warn)}
 .f .in i{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--muted);pointer-events:none}
 .f .in input{padding-right:30px}
 /* results */
-.hero{border-radius:12px;padding:16px;margin:-4px 0 0;background:linear-gradient(135deg,color-mix(in srgb,var(--glow,var(--gold)) 16%,#14110d),#14110d 70%);border:1px solid color-mix(in srgb,var(--glow,var(--gold)) 35%,var(--line))}
+.hero{border-radius:12px;padding:16px;margin:-4px 0 0;background:linear-gradient(135deg,color-mix(in srgb,var(--glow,var(--gold)) 16%,#101216),#101216 70%);border:1px solid color-mix(in srgb,var(--glow,var(--gold)) 35%,var(--line))}
 .big{font:700 56px/1 var(--display);color:var(--text);font-variant-numeric:tabular-nums;margin:2px 0 12px;overflow-wrap:anywhere}
-.stack{display:flex;height:12px;border-radius:999px;overflow:hidden;background:#0f0d0a;gap:2px}
+.stack{display:flex;height:12px;border-radius:999px;overflow:hidden;background:#090b0e;gap:2px}
 .stack span{display:block;min-width:3px;transition:flex-grow .35s}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-top:12px}
 .tile{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 10px 10px 14px;display:grid;gap:1px;min-width:0;overflow:hidden}
 .tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--stripe,var(--gold))}
 .tile .tl{font-size:12px;color:var(--muted)}
 .tile b{font:700 20px var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.mini{display:flex;height:4px;border-radius:2px;overflow:hidden;margin-top:5px;gap:1px;background:#0f0d0a}
+.mini{display:flex;height:4px;border-radius:2px;overflow:hidden;margin-top:5px;gap:1px;background:#090b0e}
 .mini span{display:block}
 .sec{font:700 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:22px 0 10px}
 .split{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
@@ -120,43 +123,43 @@ input.caution{border-color:var(--warn)}
 .lrow{--c:var(--phys);display:grid;grid-template-columns:minmax(70px,1fr) auto 56px;gap:3px 10px;align-items:center;font-size:15px;font-variant-numeric:tabular-nums}
 .lrow .tn{display:flex;gap:8px;align-items:center;color:var(--c);font-weight:600}
 .lrow .v{text-align:right}.lrow .p{text-align:right;color:var(--muted)}
-.track{grid-column:1/-1;height:5px;border-radius:3px;background:#0f0d0a;overflow:hidden}
+.track{grid-column:1/-1;height:5px;border-radius:3px;background:#090b0e;overflow:hidden}
 .track span{display:block;height:100%;background:var(--c);border-radius:3px}
 .meter .mh,.cbar{display:grid;grid-template-columns:96px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
 .meter{margin-bottom:10px}
-.mtrack{height:10px;border-radius:999px;background:#0f0d0a;overflow:hidden}
+.mtrack{height:10px;border-radius:999px;background:#090b0e;overflow:hidden}
 .mtrack span{display:block;height:100%;background:var(--gold);border-radius:999px;min-width:2px}
 .cmp{display:grid;gap:8px}
 .cl{color:var(--muted)}
 .cbar b{text-align:right}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.chip{font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:#0f0d0a}
+.chip{font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:#090b0e}
 .chip.gain{border-color:var(--gold-dim);color:var(--gold)}
-.problem{background:#2b1712;border:1px solid #7a3a2c;border-radius:10px;padding:12px 14px;font-size:14px}
+.problem{background:#211416;border:1px solid #704047;border-radius:10px;padding:12px 14px;font-size:14px}
 .empty{display:grid;gap:12px;justify-items:start}
 .empty p{margin:0;color:var(--muted)}
 .read{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:13px;color:var(--muted)}
 .read ul{margin:6px 0 0;padding-left:18px}.read li.skip{color:var(--bad)}
-.tip{--rc:#c8c8c8;background:linear-gradient(#100d0a,#0a0908);border:1px solid color-mix(in srgb,var(--rc) 45%,#2a241b);border-radius:6px;text-align:center;font-size:14.5px;line-height:1.5;overflow:hidden}
-.tiph{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 12px;background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 22%,#15110c),#0f0c09);border-bottom:1px solid color-mix(in srgb,var(--rc) 45%,#2a241b)}
+.tip{--rc:#c8c8c8;background:linear-gradient(#0b0d10,#07080a);border:1px solid color-mix(in srgb,var(--rc) 45%,#292d34);border-radius:6px;text-align:center;font-size:14.5px;line-height:1.5;overflow:hidden}
+.tiph{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 12px;background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 22%,#15181e),#0a0c0f);border-bottom:1px solid color-mix(in srgb,var(--rc) 45%,#292d34)}
 .tipi{color:var(--rc);flex:none;display:block}
 .tipn b{display:block;font:600 17px/1.25 var(--display);color:var(--rc);letter-spacing:.02em}
 .tsec{padding:8px 14px}
-.tsec+.tsec{border-top:1px solid color-mix(in srgb,var(--rc) 22%,#241f17)}
+.tsec+.tsec{border-top:1px solid color-mix(in srgb,var(--rc) 22%,#252930)}
 .tl{display:block}
-.pl{color:#8a8578}
+.pl{color:#9299a5}
 .pv{color:#fff}.pv.aug{color:#8888ff}
 .tm{color:#8888ff}.tm.crafted{color:#b4b4ff}.tm.fractured{color:#a29162}
 .tl.u,.tl.u .pl,.tl.u .pv{color:var(--c);font-weight:600}
 .tl.sk{opacity:.5}
 .tl.sk small{color:var(--muted);font-size:12px;margin-left:6px}
-.req{color:#8a8578}.req b{color:#fff;font-weight:400}
+.req{color:#9299a5}.req b{color:#fff;font-weight:400}
 .corr{color:#d20000}.flav{color:#af6025;font-style:italic}
 .sockets{display:flex;justify-content:center;align-items:center;padding:3px 0}
-.sock{width:15px;height:15px;border-radius:50%;border:3px solid var(--sc);background:#0a0908;display:block;flex:none}
+.sock{width:15px;height:15px;border-radius:50%;border:3px solid var(--sc);background:#080a0d;display:block;flex:none}
 .lnk{width:9px;height:4px;background:#bdb7a8;display:block;flex:none}
 .sgap{width:10px;display:block;flex:none}
-.tcap.warn{color:var(--gold);font-size:14px;font-weight:600;text-align:center;margin:10px 0 16px}
+.tcap.warn{color:var(--warn);font-size:14px;font-weight:600;text-align:center;margin:10px 0 16px}
 .c-hi{--k:var(--good)}.c-lo{--k:var(--bad)}.c-mid{--k:var(--warn)}
 .nv{font-weight:600}
 .dl{font-style:normal;font-size:13px;font-weight:700;color:var(--k,inherit);white-space:nowrap;font-variant-numeric:tabular-nums;margin-left:auto;padding-left:10px}
@@ -171,6 +174,8 @@ input.caution{border-color:var(--warn)}
 .ostats{display:grid;gap:0}
 .orow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}
 .orow:last-child{border-bottom:0}
+.orow.total{border-top:1px solid var(--line);margin-top:4px;padding-top:12px}
+.orow.total .on,.orow.total .ov{color:var(--gold)}
 .orow .on{display:flex;align-items:center;gap:8px;font-weight:600}
 .orow .ov{font:700 17px var(--body);font-variant-numeric:tabular-nums}
 .secrow:first-child{margin-top:0}
@@ -200,9 +205,9 @@ input.caution{border-color:var(--warn)}
 .ccard{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0}
 .ccard .tw{position:relative;flex:1;display:flex;flex-direction:column}
 .ccard .tw .tip{flex:1}
-.ccard .rm{position:absolute;top:8px;right:8px;width:26px;height:26px;padding:0;border-radius:50%;line-height:1;font-size:16px;z-index:1;background:#0f0d0a;color:var(--muted)}
+.ccard .rm{position:absolute;top:8px;right:8px;width:26px;height:26px;padding:0;border-radius:50%;line-height:1;font-size:16px;z-index:1;background:#090b0e;color:var(--muted)}
 .ccard .rm:hover{color:var(--text)}
-.cstat{display:flex;align-items:baseline;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#0f0d0a}
+.cstat{display:flex;align-items:baseline;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#090b0e}
 .cstat span{color:var(--muted);font-size:13px}
 .cstat b{font:700 24px var(--display);font-variant-numeric:tabular-nums}
 .clegend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;font-weight:600;margin:0 0 14px}
@@ -229,7 +234,7 @@ body.cmpmode .top,body.cmpmode .wrap{max-width:1360px}
   button.quiet{padding:8px 10px}
 }
 .tcap{font-size:12.5px;color:var(--muted);margin:8px 2px 16px;text-align:left}
-.bar{position:fixed;left:0;right:0;bottom:0;background:#100d09;border:0;border-top:1px solid var(--gold-dim);border-radius:0;padding:12px 18px;display:none;justify-content:space-between;align-items:baseline;z-index:5;width:100%}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#080a0d;border:0;border-top:1px solid var(--gold-dim);border-radius:0;padding:12px 18px;display:none;justify-content:space-between;align-items:baseline;z-index:5;width:100%}
 .bar b{font:700 26px var(--display);color:var(--gold);font-variant-numeric:tabular-nums}
 .bar span{color:var(--muted);font-size:13px}
 @media (max-width:900px){.bar{display:flex}}
@@ -238,7 +243,7 @@ body.cmpmode .top,body.cmpmode .wrap{max-width:1360px}
 
 <header class="top">
   <div class="brand">
-    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2 31 17 17 32 3 17Z" fill="none" stroke="#e3b660" stroke-width="2"/><path d="M17 9 25 17 17 25 9 17Z" fill="#e3b660"/></svg>
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2 31 17 17 32 3 17Z" fill="none" stroke="var(--gold)" stroke-width="2"/><path d="M17 9 25 17 17 25 9 17Z" fill="var(--gold)"/></svg>
     <div><h1>PoE item DPS</h1><p class="sub">Weapon DPS, item damage and defences, or compare up to 4 items</p></div>
   </div>
   <div class="seg" role="tablist" aria-label="What to calculate">
@@ -254,6 +259,13 @@ body.cmpmode .top,body.cmpmode .wrap{max-width:1360px}
       <section class="card">
         <h2>Paste item</h2>
         <ol class="steps"><li>Hover an item in game and press Ctrl+C</li><li>Paste it below</li><li>Press Read pasted item</li></ol>
+        <label class="game-choice" for="gameMode">Strength-to-Life game
+          <select id="gameMode">
+            <option value="auto">Auto-detect</option>
+            <option value="poe1">Path of Exile 1</option>
+            <option value="poe2">Path of Exile 2</option>
+          </select>
+        </label>
         <label for="paste" class="lbl" style="display:none">Item text</label>
         <textarea id="paste" rows="4" spellcheck="false" placeholder="Item Class: Rings&#10;Rarity: Rare&#10;..."></textarea>
         <div class="row">
@@ -405,7 +417,7 @@ function donut(vals,total){
   });
   const d=dominant(vals);
   const label='Damage split: '+act.map(t=>NAMES[t]+' '+fmt(pct(vals[t],total),1)+'%').join(', ');
-  return `<div class="donutw"><svg viewBox="0 0 124 124" width="124" height="124" role="img" aria-label="${label}"><circle cx="62" cy="62" r="${R}" fill="none" stroke="#0f0d0a" stroke-width="20"/><g transform="rotate(-90 62 62)">${parts.join('')}</g></svg><div class="dc"><b style="color:${cv(d)}">${fmt(pct(vals[d],total),0)}%</b><span>${NAMES[d]}</span></div></div>`;
+  return `<div class="donutw"><svg viewBox="0 0 124 124" width="124" height="124" role="img" aria-label="${label}"><circle cx="62" cy="62" r="${R}" fill="none" stroke="#090b0e" stroke-width="20"/><g transform="rotate(-90 62 62)">${parts.join('')}</g></svg><div class="dc"><b style="color:${cv(d)}">${fmt(pct(vals[d],total),0)}%</b><span>${NAMES[d]}</span></div></div>`;
 }
 function split(vals,fmtVal){
   const total=sumOf(vals,TYPES);
@@ -615,6 +627,12 @@ const RESISTANCE_RE=/^([+-]?\d+(?:\.\d+)?)% to (Fire|Cold|Lightning|Chaos) Resis
 const PAIR_RESISTANCE_RE=/^([+-]?\d+(?:\.\d+)?)% to (Fire|Cold|Lightning) and (Fire|Cold|Lightning) Resistances$/i;
 const ALL_ELEM_RESISTANCE_RE=/^([+-]?\d+(?:\.\d+)?)% to all Elemental Resistances$/i;
 const ALL_RESISTANCE_RE=/^([+-]?\d+(?:\.\d+)?)% to all Resistances$/i;
+const STRENGTH_MODS=[
+  /^\+?(\d+(?:\.\d+)?) to Strength$/i,
+  /^\+?(\d+(?:\.\d+)?) to all Attributes$/i,
+  /^\+?(\d+(?:\.\d+)?) to Strength and (?:Dexterity|Intelligence)(?: and (?:Dexterity|Intelligence))?$/i,
+  /^\+?(\d+(?:\.\d+)?) to Strength, Dexterity and Intelligence$/i
+];
 const DEFENCE_PROPERTIES=[
   {k:'armour',label:'Armour',re:/^(?:Armour|Armor):\s*([\d,]+)/i},
   {k:'evasion',label:'Evasion Rating',re:/^Evasion Rating:\s*([\d,]+)/i},
@@ -633,10 +651,18 @@ const DEFENCE_MODS=[
   {k:'esPct',label:'Increased Energy Shield',re:/^\+?(\d+(?:\.\d+)?)% increased (?:maximum )?Energy Shield$/i,unit:'%'},
   {k:'spirit',label:'Spirit',re:/^\+?(\d+(?:\.\d+)?) to Spirit$/i,unit:''}
 ];
+function gameFor(info){
+  const selected=$('gameMode').value;
+  if(selected!=='auto')return selected;
+  const raw=info.src&&info.src.raw||'';
+  const poe1=/^Critical Strike Chance:/im.test(raw);
+  const poe2=/^Critical Hit Chance:/im.test(raw)||/^Item Class:\s*(?:Crossbows?|Quarterstaves|Spears?)\b/im.test(raw);
+  return poe1===poe2?null:poe2?'poe2':'poe1';
+}
 function defensiveStats(info){
   if(!info||!info.tip)return '';
   const res={fire:0,cold:0,lightning:0,chaos:0},sums={},properties={};
-  let hasRes=false;
+  let hasRes=false,strength=0;
   info.tip.secs.forEach(sec=>{
     if(/^Requirements:?$/i.test(sec[0]))return;
     sec.forEach(raw=>{
@@ -657,20 +683,48 @@ function defensiveStats(info){
       if(m=l.match(ALL_RESISTANCE_RE)){
         TYPES.slice(1).forEach(t=>res[t]+=+m[1]);hasRes=true;return;
       }
+      for(const re of STRENGTH_MODS){
+        if(m=l.match(re)){strength+=+m[1];return}
+      }
       for(const d of DEFENCE_MODS){
         if(m=l.match(d.re)){const e=sums[d.k]||(sums[d.k]={d,v:0});e.v+=+m[1];break}
       }
     });
   });
   const rows=[];
-  if(hasRes)TYPES.slice(1).forEach(t=>rows.push({label:NAMES[t]+' Resistance',value:fmt(res[t],1)+'%',col:cv(t)}));
+  let strengthNote='';
+  const directLife=sums.life?sums.life.v:0;
+  const game=strength?gameFor(info):null;
+  if(hasRes){
+    TYPES.slice(1).forEach(t=>rows.push({label:NAMES[t]+' Resistance',value:fmt(res[t])+'%',col:cv(t)}));
+    rows.push({label:'Total Elemental Resistances',value:fmt(sumOf(res,ELEM))+'%',col:'var(--gold)',total:true,title:'Sum of Fire, Cold, and Lightning resistance'});
+    rows.push({label:'Total Resistance',value:fmt(sumOf(res,TYPES.slice(1)))+'%',col:'var(--gold)',total:true,title:'Sum of Fire, Cold, Lightning, and Chaos resistance'});
+  }
+  if(directLife)rows.push({label:'Maximum Life',value:'+'+fmt(directLife,Number.isInteger(directLife)?0:1),col:'var(--text)'});
+  if(strength){
+    const strengthValue='+'+fmt(strength,Number.isInteger(strength)?0:1);
+    rows.push({label:'Strength from item',value:strengthValue,col:'var(--text)'});
+    if(game){
+      const life=strength*(game==='poe2'?2:0.5);
+      rows.push({label:'Life from Strength',value:'+'+fmt(life,Number.isInteger(life)?0:1),col:'var(--text)'});
+      strengthNote=`Calculated using ${game==='poe2'?'PoE 2 (+2 Life per Strength)':'PoE 1 (+1 Life per 2 Strength)'} rules; only Strength on this item is included.`;
+    }else{
+      rows.push({label:'Life from Strength',value:'Select game',col:'var(--text)'});
+      strengthNote='This item does not identify the game version. Select PoE 1 or PoE 2 above to calculate Life from Strength.';
+    }
+  }
+  if(directLife||strength){
+    const strengthLife=strength&&game?strength*(game==='poe2'?2:0.5):0;
+    const totalLife=directLife+strengthLife;
+    rows.push({label:'Total Life',value:strength&&!game?'Select game':'+'+fmt(totalLife,Number.isInteger(totalLife)?0:1),col:'var(--gold)',total:true,title:'Maximum Life plus Life from Strength'});
+  }
   DEFENCE_PROPERTIES.forEach(p=>{const e=properties[p.k];if(e)rows.push({label:e.label,value:fmt(e.value),col:'var(--text)'})});
   DEFENCE_MODS.forEach(d=>{
     const e=sums[d.k];
-    if(e&&!properties[d.k])rows.push({label:d.label,value:'+'+fmt(e.v,Number.isInteger(e.v)?0:1)+d.unit,col:'var(--text)'});
+    if(e&&!properties[d.k]&&d.k!=='life')rows.push({label:d.label,value:'+'+fmt(e.v,Number.isInteger(e.v)?0:1)+d.unit,col:'var(--text)'});
   });
   if(!rows.length)return '';
-  return `<div class="sec">Defensive stats</div><div class="ostats">${rows.map(r=>`<div class="orow"><span class="on" style="color:${r.col}">${esc(r.label)}</span><span class="ov">${r.value}</span></div>`).join('')}</div>`;
+  return `<div class="sec">Defensive stats</div><div class="ostats">${rows.map(r=>`<div class="orow${r.total?' total':''}"${r.title?` title="${r.title}"`:''}><span class="on" style="color:${r.col}">${esc(r.label)}</span><span class="ov">${r.value}</span></div>`).join('')}</div>${strengthNote?`<p class="hint" style="margin:8px 0 0">${strengthNote}</p>`:''}`;
 }
 
 /* ---------- compare ---------- */
@@ -1029,6 +1083,7 @@ function pasteItem(){
 idsW.forEach(id=>$(id).addEventListener('input',()=>{if(pastedW)pastedW.edited=true;update()}));
 idsI.forEach(id=>$(id).addEventListener('input',()=>{if(pastedI)pastedI.edited=true;update()}));
 $('btnPaste').addEventListener('click',pasteItem);
+$('gameMode').addEventListener('change',update);
 $('paste').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();pasteItem()}});
 $('clearW').addEventListener('click',()=>{idsW.forEach(id=>$(id).value='');pastedW=null;update()});
 $('clearI').addEventListener('click',()=>{idsI.forEach(id=>$(id).value='');pastedI=null;update()});
