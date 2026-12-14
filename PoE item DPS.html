@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PoE item DPS</title>
+<meta name="claude:search" content="A colour-coded Path of Exile DPS calculator. Type in or paste a weapon's damage ranges, attack speed and crit stats to see total, physical and elemental DPS, a donut chart of each damage type's share, and a visual crit breakdown. A second tab takes the added damage on any ring, gloves, boots, body armour, belt, amulet or jewel and shows the DPS it adds. Dark page with gold trim, forms on the left and results on the right.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: header with tab switch, forms left, one big colour-coded result card right (sticky), DPS button pinned to the bottom on phones. */
+:root{
+  --bg:#0b0a09;--panel:#14110d;--panel2:#1b1712;--line:#2f2820;--text:#efe6d3;--muted:#a79f8f;--gold:#e3b660;--gold-dim:#8f7240;
+  --good:#7cc27a;--bad:#ff8d76;--warn:#f2b84b;
+  --phys:#d3d6dc;--fire:#ff6b3d;--cold:#52b6ff;--lightning:#ffd83d;--chaos:#c86bf0;
+  --display:'Cinzel',Georgia,serif;--body:'Source Sans 3',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(1200px 500px at 50% -120px,#21180d 0%,var(--bg) 70%) no-repeat,var(--bg);background-attachment:fixed;color:var(--text);font:16px/1.45 var(--body);padding-bottom:84px;min-height:100%}
+</style>
+</head>
+<body>
+
+<style>
+.top{max-width:1120px;margin:0 auto;padding:22px 16px 8px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:12px;align-items:center}
+.brand svg{flex:none}
+h1{font:700 26px/1.1 var(--display);letter-spacing:.05em;color:var(--gold);margin:0}
+.sub{margin:3px 0 0;color:var(--muted);font-size:14px}
+.seg{display:inline-flex;background:#0f0d0a;border:1px solid var(--line);border-radius:999px;padding:4px;gap:2px}
+.seg button{background:none;border:0;color:var(--muted);font:600 15px var(--body);padding:9px 22px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s}
+.seg button:hover{color:var(--text)}
+.seg button[aria-selected=true]{background:var(--gold);color:#1a1309}
+.wrap{max-width:1120px;margin:0 auto;padding:8px 16px 28px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:20px;align-items:start}
+.left,.right{display:grid;gap:16px;min-width:0}
+.right{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3a3125 transparent;align-content:start}
+@media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.right{position:static;max-height:none;overflow:visible}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0;scroll-margin-top:12px}
+.card[hidden]{display:none}
+h2{font:700 12px/1.2 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:0 0 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hint{color:var(--muted);font-size:14px;margin:0 0 10px}
+button{font:600 14px var(--body);color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 16px;cursor:pointer}
+button:hover{border-color:var(--gold-dim)}
+button.primary{background:var(--gold);color:#1a1309;border-color:var(--gold)}
+button.primary:hover{background:#efc678}
+button.quiet{background:none;border-color:transparent;color:var(--muted);padding:3px 8px;font-size:13px}
+button.quiet:hover{color:var(--text);border-color:var(--line)}
+button.ghost{background:none;border-color:var(--gold-dim);color:var(--gold)}
+button.ghost:hover{background:#241b0d}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea,input{font:inherit;color:var(--text);background:#0f0d0a;border:1px solid var(--line);border-radius:8px;min-width:0}
+textarea{width:100%;padding:10px 12px;resize:vertical;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.4}
+textarea:focus,input:focus{border-color:var(--gold-dim);outline:none;box-shadow:0 0 0 3px rgba(227,182,96,.18)}
+input[type=number]{padding:9px 11px;width:100%;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input.bad{border-color:var(--bad)}
+.steps{display:flex;gap:6px 16px;flex-wrap:wrap;margin:0 0 12px;padding:0;list-style:none;counter-reset:s;color:var(--muted);font-size:14px}
+.steps li{counter-increment:s;display:flex;gap:7px;align-items:center}
+.steps li::before{content:counter(s);width:20px;height:20px;border-radius:50%;background:#2a2113;color:var(--gold);font:700 12px var(--body);display:grid;place-items:center}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.pill{font-size:14px;color:var(--muted);display:none;align-items:center;gap:7px}
+.pill.ok,.pill.warn{display:inline-flex}
+.pill.ok{color:var(--good)}.pill.warn{color:var(--bad)}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.kbd{color:var(--muted);font-size:12px;margin-left:auto}
+.lbl{font-size:13px;color:var(--muted)}
+/* damage rows */
+.dmgwrap{margin-top:6px}
+.dmg{--c:var(--phys);display:grid;grid-template-columns:116px minmax(0,1fr) auto minmax(0,1fr) 84px;gap:8px;align-items:center;padding:4px 6px;border-radius:10px;border:1px solid transparent}
+.dmg .nm{color:var(--c);font-weight:700;display:flex;gap:9px;align-items:center}
+.dmg input{color:var(--c);font-weight:600}
+.ico{flex:none;display:block}
+.dmg input:focus{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 28%,transparent)}
+.dmg .to{color:var(--muted);font-size:13px}
+.avgb{font-size:13px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.dmgwrap.bad .dmg{border-color:var(--bad)}
+.dmgwrap.caution .dmg{border-color:var(--warn)}
+input.caution{border-color:var(--warn)}
+.err.warn{color:var(--warn)}
+.err.warn::before{background:var(--warn);color:#241a05}
+.notice{background:#2a2209;border:1px solid #6e5518;color:var(--warn);border-radius:10px;padding:9px 12px;font-size:14px;margin-bottom:12px}
+.err{color:var(--bad);font-size:13px;margin:4px 0 0 4px;display:flex;gap:6px;align-items:center}
+.err:empty{display:none}
+.err:not(:empty)::before{content:"!";width:16px;height:16px;border-radius:50%;background:var(--bad);color:#1b0d09;font:700 11px var(--body);display:grid;place-items:center;flex:none}
+@media (max-width:560px){
+  .dmg{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+  .dmg .nm{grid-column:1/-1}.avgb{grid-column:1/-1;text-align:left}
+}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none;background:var(--c,currentColor)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}
+.f{display:grid;gap:5px;font-size:13px;color:var(--muted)}
+.f .in{position:relative;display:block}
+.f .in i{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--muted);pointer-events:none}
+.f .in input{padding-right:30px}
+/* results */
+.hero{border-radius:12px;padding:16px;margin:-4px 0 0;background:linear-gradient(135deg,color-mix(in srgb,var(--glow,var(--gold)) 16%,#14110d),#14110d 70%);border:1px solid color-mix(in srgb,var(--glow,var(--gold)) 35%,var(--line))}
+.big{font:700 56px/1 var(--display);color:var(--text);font-variant-numeric:tabular-nums;margin:2px 0 12px;overflow-wrap:anywhere}
+.stack{display:flex;height:12px;border-radius:999px;overflow:hidden;background:#0f0d0a;gap:2px}
+.stack span{display:block;min-width:3px;transition:flex-grow .35s}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-top:12px}
+.tile{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 10px 10px 14px;display:grid;gap:1px;min-width:0;overflow:hidden}
+.tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--stripe,var(--gold))}
+.tile .tl{font-size:12px;color:var(--muted)}
+.tile b{font:700 20px var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mini{display:flex;height:4px;border-radius:2px;overflow:hidden;margin-top:5px;gap:1px;background:#0f0d0a}
+.mini span{display:block}
+.sec{font:700 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:22px 0 10px}
+.split{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.donutw{position:relative;width:124px;height:124px;flex:none}
+.donutw svg{display:block}
+.dc{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.1;pointer-events:none}
+.dc b{font:700 20px var(--display);font-variant-numeric:tabular-nums}
+.dc span{font-size:11px;color:var(--muted)}
+.legend{flex:1;min-width:200px;display:grid;gap:10px}
+.lrow{--c:var(--phys);display:grid;grid-template-columns:minmax(70px,1fr) auto 56px;gap:3px 10px;align-items:center;font-size:15px;font-variant-numeric:tabular-nums}
+.lrow .tn{display:flex;gap:8px;align-items:center;color:var(--c);font-weight:600}
+.lrow .v{text-align:right}.lrow .p{text-align:right;color:var(--muted)}
+.track{grid-column:1/-1;height:5px;border-radius:3px;background:#0f0d0a;overflow:hidden}
+.track span{display:block;height:100%;background:var(--c);border-radius:3px}
+.meter .mh,.cbar{display:grid;grid-template-columns:96px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.meter{margin-bottom:10px}
+.mtrack{height:10px;border-radius:999px;background:#0f0d0a;overflow:hidden}
+.mtrack span{display:block;height:100%;background:var(--gold);border-radius:999px;min-width:2px}
+.cmp{display:grid;gap:8px}
+.cl{color:var(--muted)}
+.cbar b{text-align:right}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:#0f0d0a}
+.chip.gain{border-color:var(--gold-dim);color:var(--gold)}
+.problem{background:#2b1712;border:1px solid #7a3a2c;border-radius:10px;padding:12px 14px;font-size:14px}
+.empty{display:grid;gap:12px;justify-items:start}
+.empty p{margin:0;color:var(--muted)}
+.read{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:13px;color:var(--muted)}
+.read ul{margin:6px 0 0;padding-left:18px}.read li.skip{color:var(--bad)}
+.tip{--rc:#c8c8c8;background:linear-gradient(#100d0a,#0a0908);border:1px solid color-mix(in srgb,var(--rc) 45%,#2a241b);border-radius:6px;text-align:center;font-size:14.5px;line-height:1.5;overflow:hidden}
+.tiph{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px 12px;background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 22%,#15110c),#0f0c09);border-bottom:1px solid color-mix(in srgb,var(--rc) 45%,#2a241b)}
+.tipi{color:var(--rc);flex:none;display:block}
+.tipn b{display:block;font:600 17px/1.25 var(--display);color:var(--rc);letter-spacing:.02em}
+.tsec{padding:8px 14px}
+.tsec+.tsec{border-top:1px solid color-mix(in srgb,var(--rc) 22%,#241f17)}
+.tl{display:block}
+.pl{color:#8a8578}
+.pv{color:#fff}.pv.aug{color:#8888ff}
+.tm{color:#8888ff}.tm.crafted{color:#b4b4ff}.tm.fractured{color:#a29162}
+.tl.u,.tl.u .pl,.tl.u .pv{color:var(--c);font-weight:600}
+.tl.sk{opacity:.5}
+.tl.sk small{color:var(--muted);font-size:12px;margin-left:6px}
+.req{color:#8a8578}.req b{color:#fff;font-weight:400}
+.corr{color:#d20000}.flav{color:#af6025;font-style:italic}
+.sockets{display:flex;justify-content:center;align-items:center;padding:3px 0}
+.sock{width:15px;height:15px;border-radius:50%;border:3px solid var(--sc);background:#0a0908;display:block;flex:none}
+.lnk{width:9px;height:4px;background:#bdb7a8;display:block;flex:none}
+.sgap{width:10px;display:block;flex:none}
+.tcap.warn{color:var(--gold);font-size:14px;font-weight:600;text-align:center;margin:10px 0 16px}
+.c-hi{--k:var(--good)}.c-lo{--k:var(--bad)}.c-mid{--k:var(--warn)}
+.nv{font-weight:600}
+.dl{font-style:normal;font-size:13px;font-weight:700;color:var(--k,inherit);white-space:nowrap;font-variant-numeric:tabular-nums;margin-left:auto;padding-left:10px}
+.tl.trow{display:flex;justify-content:space-between;align-items:baseline;gap:6px;text-align:left}
+.tl.trow .tx{min-width:0}
+.ccard .tip{text-align:left}
+.ccard .tsec{padding:9px 14px}
+.ccard .tsec .tl{padding:2px 0}
+.ccard .tl.req{display:block}
+.cstat b{color:var(--text)}
+.cstat .dl{margin-left:0;padding-left:0}
+.ostats{display:grid;gap:0}
+.orow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.orow:last-child{border-bottom:0}
+.orow .on{display:flex;align-items:center;gap:8px;font-weight:600}
+.orow .ov{font:700 17px var(--body);font-variant-numeric:tabular-nums}
+.secrow:first-child{margin-top:0}
+.secrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.addc{padding:4px 12px;font-size:13px;letter-spacing:0;text-transform:none;font-family:var(--body)}
+.addc:disabled{opacity:.55;cursor:default}
+.cols.wide{grid-template-columns:minmax(0,1fr)}
+.cols.wide .right{position:static;max-height:none;overflow:visible}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:stretch}
+@media (max-width:1000px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){
+  .cgrid{gap:8px}
+  .ccard .tip{font-size:12.5px;line-height:1.4}
+  .ccard .tsec{padding:7px 8px}
+  .ccard .tiph{padding:8px 30px 8px 8px;gap:6px}
+  .ccard .tipi{display:none}
+  .ccard .tiph{justify-content:flex-start;padding-left:10px}
+  .ccard .tipn{text-align:left}
+  .ccard .tipn b{font-size:13px}
+  .ccard .rm{width:28px;height:28px;top:6px;right:5px;font-size:15px}
+  .cstat{flex-wrap:wrap;gap:2px 6px;padding:6px}
+  .cstat b{font-size:19px}
+  .tl.trow{flex-wrap:wrap}
+  .dl{font-size:12px;padding-left:6px}
+  .ccard .socks,.ccard .sockets{transform:scale(.85)}
+}
+.ccard{position:relative;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ccard .tw{position:relative;flex:1;display:flex;flex-direction:column}
+.ccard .tw .tip{flex:1}
+.ccard .rm{position:absolute;top:8px;right:8px;width:26px;height:26px;padding:0;border-radius:50%;line-height:1;font-size:16px;z-index:1;background:#0f0d0a;color:var(--muted)}
+.ccard .rm:hover{color:var(--text)}
+.cstat{display:flex;align-items:baseline;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#0f0d0a}
+.cstat span{color:var(--muted);font-size:13px}
+.cstat b{font:700 24px var(--display);font-variant-numeric:tabular-nums}
+.clegend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;font-weight:600;margin:0 0 14px}
+.clegend .c-hi{color:var(--good)}.clegend .c-mid{color:var(--warn)}.clegend .c-lo{color:var(--bad)}
+.clegend small{color:var(--muted);font-weight:400}
+.cnt{color:var(--muted);font-family:var(--body);letter-spacing:0;font-weight:600;margin-left:8px}
+.seg button{white-space:nowrap}
+body.cmpmode .top,body.cmpmode .wrap{max-width:1360px}
+@media (max-width:700px){
+  .seg{display:flex;width:100%}
+  .seg button{flex:1 1 0;padding:10px 6px;font-size:14.5px}
+}
+@media (max-width:400px){
+  .top{padding:16px 12px 6px}.wrap{padding:6px 12px 24px}
+  .card{padding:14px}
+  h1{font-size:22px}
+  .seg button{font-size:13.5px;padding:10px 2px}
+  .big{font-size:46px}
+}
+@media (max-width:900px){
+  textarea{font-size:16px}
+  .ccard .rm{width:34px;height:34px;font-size:18px}
+  .addc{min-height:36px}
+  button.quiet{padding:8px 10px}
+}
+.dev{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:8px 10px;border:1px dashed var(--warn);border-radius:8px;font-size:13px}
+.dev b{color:var(--warn);letter-spacing:.1em}
+.dev select{font:inherit;color:var(--text);background:#0f0d0a;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.dev button{padding:6px 12px;font-size:13px}
+.tcap{font-size:12.5px;color:var(--muted);margin:8px 2px 16px;text-align:left}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#100d09;border:0;border-top:1px solid var(--gold-dim);border-radius:0;padding:12px 18px;display:none;justify-content:space-between;align-items:baseline;z-index:5;width:100%}
+.bar b{font:700 26px var(--display);color:var(--gold);font-variant-numeric:tabular-nums}
+.bar span{color:var(--muted);font-size:13px}
+@media (max-width:900px){.bar{display:flex}}
+@media (min-width:901px){body{padding-bottom:28px}}
+</style>
+
+<header class="top">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2 31 17 17 32 3 17Z" fill="none" stroke="#e3b660" stroke-width="2"/><path d="M17 9 25 17 17 25 9 17Z" fill="#e3b660"/></svg>
+    <div><h1>PoE item DPS</h1><p class="sub">Weapon DPS, the damage an item adds, or compare up to 4 items</p></div>
+  </div>
+  <div class="seg" role="tablist" aria-label="What to calculate">
+    <button type="button" role="tab" id="tabW" aria-selected="true" aria-controls="panelW">Weapon</button>
+    <button type="button" role="tab" id="tabI" aria-selected="false" aria-controls="panelI" tabindex="-1">Other item</button>
+    <button type="button" role="tab" id="tabC" aria-selected="false" aria-controls="panelC" tabindex="-1">Compare</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="cols">
+    <div class="left">
+      <section class="card">
+        <h2>Paste item</h2>
+        <ol class="steps"><li>Hover an item in game and press Ctrl+C</li><li>Paste it below</li><li>Press Read pasted item</li></ol>
+        <label for="paste" class="lbl" style="display:none">Item text</label>
+        <textarea id="paste" rows="4" spellcheck="false" placeholder="Item Class: Rings&#10;Rarity: Rare&#10;..."></textarea>
+        <div class="row">
+          <button type="button" class="primary" id="btnPaste">Read Pasted Item</button>
+          <span id="status" class="pill" role="status"></span>
+          <span class="kbd">Ctrl+Enter also works</span>
+        </div>
+        <!-- DEV-ONLY START -->
+        <div class="dev">
+          <b>DEV</b>
+          <select id="devType" aria-label="Random item type">
+            <option value="auto">Auto (by tab)</option><option value="weapon">Weapon</option><option value="ring">Ring</option><option value="amulet">Amulet</option><option value="gloves">Gloves</option><option value="boots">Boots</option><option value="belt">Belt</option><option value="body">Body armour</option><option value="shield">Shield</option><option value="jewel">Jewel</option><option value="any">Any item</option>
+          </select>
+          <button type="button" class="ghost" id="devFill">Fill random item</button>
+          <button type="button" class="ghost" id="devRead">Fill and read</button>
+        </div>
+        <!-- DEV-ONLY END -->
+      </section>
+
+      <section class="card" id="panelW" role="tabpanel" aria-labelledby="tabW">
+        <h2><span>Weapon</span><button type="button" class="quiet" id="clearW">Clear</button></h2>
+        <div id="rangesW"></div>
+        <div class="fields">
+          <label class="f" for="aps"><span>Attacks per second</span><span class="in"><input id="aps" type="number" step="any" min="0" inputmode="decimal"></span></label>
+          <label class="f" for="crit"><span>Critical strike chance</span><span class="in"><input id="crit" type="number" step="any" min="0" max="100" inputmode="decimal"><i>%</i></span></label>
+          <label class="f" for="critMulti"><span>Critical strike multiplier</span><span class="in"><input id="critMulti" type="number" step="any" min="100" inputmode="decimal" placeholder="150"><i>%</i></span></label>
+        </div>
+        <div class="err" id="err-aps"></div>
+        <div class="err" id="err-crit"></div>
+        <div class="err" id="err-critMulti"></div>
+        <p class="hint" style="margin:12px 0 0">Leave the multiplier empty to use the base 150%.</p>
+      </section>
+
+      <section class="card" id="panelI" role="tabpanel" aria-labelledby="tabI" hidden>
+        <h2><span>Other item</span><button type="button" class="quiet" id="clearI">Clear</button></h2>
+        <p class="hint">Added damage on a ring, gloves, boots, body armour, belt, amulet or jewel. Add up the lines if the item has several.</p>
+        <div id="rangesI"></div>
+      </section>
+
+      <section class="card" id="panelC" role="tabpanel" aria-labelledby="tabC" hidden>
+        <h2><span>Compare<span class="cnt" id="cmpCount"></span></span><button type="button" class="quiet" id="clearC">Clear all</button></h2>
+        <p class="hint" style="margin:0">Paste one item at a time and press Read Pasted Item. Modifiers with the same wording are compared across the items.</p>
+      </section>
+    </div>
+
+    <div class="right">
+      <section class="card" id="resW" aria-live="polite">
+        <h2>Result</h2>
+        <div id="result"></div>
+      </section>
+      <section class="card" id="resI" aria-live="polite" hidden>
+        <h2>Result</h2>
+        <div id="itemResult"></div>
+      </section>
+      <section class="card" id="resC" aria-live="polite" hidden>
+        <h2>Compare items</h2>
+        <div id="cmpResult"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<button type="button" class="bar" id="bar" aria-label="Scroll to the result"><span id="barLbl">Weapon DPS</span><b id="barDps">0</b></button>
+
+<script>
+(function(){
+const TYPES=['physical','fire','cold','lightning','chaos'];
+const NAMES={physical:'Physical',fire:'Fire',cold:'Cold',lightning:'Lightning',chaos:'Chaos'};
+const DOT={physical:'phys',fire:'fire',cold:'cold',lightning:'lightning',chaos:'chaos'};
+const ELEM=['fire','cold','lightning'];
+const $=id=>document.getElementById(id);
+const fmt=(n,d=0)=>(isFinite(n)?n:0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cv=t=>`var(--${DOT[t]})`;
+const ICONS={
+  physical:'<path d="M19 5 9 15"/><path d="M19 5h-4M19 5v4"/><path d="M6.5 12.5l5 5"/><path d="M9 15l-4 4"/>',
+  fire:'<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4.2.2 1.2.8 2 1.6 2.4C10.4 8.5 11 5.5 12 3z"/>',
+  cold:'<path d="M12 3v18"/><path d="M4.2 7.5l15.6 9"/><path d="M4.2 16.5l15.6-9"/><path d="M9.5 4.5 12 7l2.5-2.5"/><path d="M9.5 19.5 12 17l2.5 2.5"/>',
+  lightning:'<path d="M13 2 5 13.5h6L10 22l9-12h-6z"/>',
+  chaos:'<path d="M12 12a1.5 1.5 0 0 1 3 0a3 3 0 0 1-6 0a4.5 4.5 0 0 1 9 0a6 6 0 0 1-12 0"/>'
+};
+const icon=(t,size=20)=>`<svg class="ico" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[t]}</svg>`;
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- forms ---------- */
+// prefix '' is the weapon form, 'i-' is the other item form
+function rangeRows(prefix){
+  return TYPES.map(t=>`
+  <div class="dmgwrap" id="w-${prefix}${t}">
+    <div class="dmg" style="--c:${cv(t)}">
+      <span class="nm">${icon(t,20)}${NAMES[t]}</span>
+      <input id="${prefix}${t}-min" type="number" step="any" min="0" inputmode="decimal" aria-label="${NAMES[t]} minimum">
+      <span class="to">to</span>
+      <input id="${prefix}${t}-max" type="number" step="any" min="0" inputmode="decimal" aria-label="${NAMES[t]} maximum">
+      <span class="avgb" id="avg-${prefix}${t}"></span>
+    </div>
+    <div class="err" id="err-${prefix}${t}"></div>
+  </div>`).join('');
+}
+$('rangesW').innerHTML=rangeRows('');
+$('rangesI').innerHTML=rangeRows('i-');
+const idsW=[...TYPES.flatMap(t=>[t+'-min',t+'-max']),'aps','crit','critMulti'];
+const idsI=TYPES.flatMap(t=>['i-'+t+'-min','i-'+t+'-max']);
+const val=id=>$(id).value.trim();
+const num=id=>val(id)===''?0:Number(val(id));
+const isEmpty=ids=>ids.every(id=>val(id)===''&&!($(id).validity&&$(id).validity.badInput));
+
+function setRanges(prefix,v){TYPES.forEach(t=>{$(prefix+t+'-min').value=v[t][0]||'';$(prefix+t+'-max').value=v[t][1]||''})}
+function readRanges(prefix){const v={};TYPES.forEach(t=>v[t]=[num(prefix+t+'-min'),num(prefix+t+'-max')]);return v}
+// [hard limit, warning threshold]
+const LIM={W:{dmg:[10000,3000],aps:[10,4]},I:{dmg:[3000,600]},crit:[100,15],cm:[2000,700]};
+const badIn=id=>!!($(id).validity&&$(id).validity.badInput);
+function fieldMsg(id,err,warn){
+  const e=$('err-'+id),i=$(id);
+  e.textContent=err||warn||'';e.classList.toggle('warn',!err&&!!warn);
+  i.classList.toggle('bad',!!err);i.classList.toggle('caution',!err&&!!warn);
+}
+function checkRanges(prefix,v){
+  const lim=prefix?LIM.I.dmg:LIM.W.dmg,who=prefix?'an item':'a weapon';
+  const errs={},warns={};
+  TYPES.forEach(t=>{
+    const [a,b]=v[t];
+    if(badIn(prefix+t+'-min')||badIn(prefix+t+'-max')||!isFinite(a)||!isFinite(b))errs[t]='Enter numbers only.';
+    else if(a<0||b<0)errs[t]='Damage can’t be negative.';
+    else if(a>b)errs[t]='Min must be lower than max.';
+    else if(b>lim[0])errs[t]='Max damage can’t be above '+fmt(lim[0])+'.';
+    else if(b>lim[1])warns[t]='Unusually high for '+who+'. Check this value.';
+  });
+  TYPES.forEach(t=>{
+    const m=errs[t]||'',w=warns[t]||'',[a,b]=v[t];
+    const e=$('err-'+prefix+t);e.textContent=m||w;e.classList.toggle('warn',!m&&!!w);
+    $('w-'+prefix+t).classList.toggle('bad',!!m);
+    $('w-'+prefix+t).classList.toggle('caution',!m&&!!w);
+    [prefix+t+'-min',prefix+t+'-max'].forEach(id=>{$(id).classList.toggle('bad',!!m);$(id).classList.toggle('caution',!m&&!!w)});
+    $('avg-'+prefix+t).textContent=(!m&&(a||b))?'avg '+fmt((a+b)/2,1):'';
+  });
+  return {errs,warns:Object.keys(warns).length};
+}
+function clearErrors(prefix){TYPES.forEach(t=>{
+  const e=$('err-'+prefix+t);e.textContent='';e.classList.remove('warn');
+  $('w-'+prefix+t).classList.remove('bad','caution');$('avg-'+prefix+t).textContent='';
+  [prefix+t+'-min',prefix+t+'-max'].forEach(id=>$(id).classList.remove('bad','caution'));
+})}
+
+/* ---------- result building blocks ---------- */
+const pct=(x,t)=>t>0?x/t*100:0;
+const sumOf=(o,ks)=>ks.reduce((a,t)=>a+o[t],0);
+function dominant(vals){return TYPES.reduce((b,t)=>vals[t]>vals[b]?t:b,TYPES[0])}
+function stackBar(vals){
+  return `<div class="stack" aria-hidden="true">${TYPES.filter(t=>vals[t]>0).map(t=>`<span style="flex-grow:${vals[t]};background:${cv(t)}"></span>`).join('')}</div>`;
+}
+function donut(vals,total){
+  const R=42,C=2*Math.PI*R,act=TYPES.filter(t=>vals[t]>0);
+  let off=0;
+  const parts=act.map(t=>{
+    const len=vals[t]/total*C,gap=act.length>1?Math.min(1.6,len*0.25):0;
+    const el=`<circle cx="62" cy="62" r="${R}" fill="none" style="stroke:${cv(t)}" stroke-width="20" stroke-dasharray="${(len-gap).toFixed(3)} ${(C-len+gap).toFixed(3)}" stroke-dashoffset="${(-off).toFixed(3)}"/>`;
+    off+=len;return el;
+  });
+  const d=dominant(vals);
+  const label='Damage split: '+act.map(t=>NAMES[t]+' '+fmt(pct(vals[t],total),1)+'%').join(', ');
+  return `<div class="donutw"><svg viewBox="0 0 124 124" width="124" height="124" role="img" aria-label="${label}"><circle cx="62" cy="62" r="${R}" fill="none" stroke="#0f0d0a" stroke-width="20"/><g transform="rotate(-90 62 62)">${parts.join('')}</g></svg><div class="dc"><b style="color:${cv(d)}">${fmt(pct(vals[d],total),0)}%</b><span>${NAMES[d]}</span></div></div>`;
+}
+function split(vals,fmtVal){
+  const total=sumOf(vals,TYPES);
+  const rows=TYPES.filter(t=>vals[t]>0).map(t=>{
+    const p=pct(vals[t],total);
+    return `<div class="lrow" style="--c:${cv(t)}"><span class="tn">${icon(t,16)}${NAMES[t]}</span><span class="v">${fmtVal(vals[t])}</span><span class="p">${fmt(p,1)}%</span><span class="track"><span style="width:${p.toFixed(2)}%"></span></span></div>`;
+  }).join('');
+  return `<div class="split">${donut(vals,total)}<div class="legend">${rows}</div></div>`;
+}
+function tiles(list){
+  return `<div class="tiles">${list.map(x=>`<div class="tile" style="--stripe:${x.stripe}"><span class="tl">${x.label}</span><b>${x.value}</b><span class="tl">${x.sub}</span>${x.extra||''}</div>`).join('')}</div>`;
+}
+function elemMini(vals){
+  const act=ELEM.filter(t=>vals[t]>0);
+  return act.length>1?`<div class="mini" aria-hidden="true">${act.map(t=>`<span style="flex-grow:${vals[t]};background:${cv(t)}"></span>`).join('')}</div>`:'';
+}
+const ELEM_STRIPE='linear-gradient(var(--fire),var(--cold),var(--lightning))';
+const SAMPLE_W='<div class="empty"><p>Enter the weapon’s damage ranges and attack speed, or paste a weapon above.</p><button type="button" class="ghost" data-sample="W">Try a sample weapon</button></div>';
+const NODPS='<div class="empty"><p><b>No DPS calculation possible.</b><br>This item has no added damage that counts, such as flat damage added to attacks.</p></div>';
+const SAMPLE_I='<div class="empty"><p>Enter the added damage on a ring, gloves, amulet or other item, or paste the item above.</p><button type="button" class="ghost" data-sample="I">Try a sample ring</button></div>';
+
+/* count-up on the big number */
+const lastBig={};
+function animateBig(key){
+  const el=document.querySelector('[data-big="'+key+'"]');if(!el)return;
+  const to=parseFloat(el.dataset.v),from=lastBig[key];lastBig[key]=to;
+  if(reduce||from==null||!isFinite(from)||from===to)return;
+  const sign=el.dataset.sign||'',t0=performance.now(),dur=260;
+  (function step(now){
+    const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);
+    el.textContent=sign+fmt(from+(to-from)*e,1);
+    if(k<1)requestAnimationFrame(step);
+  })(t0);
+}
+
+/* ---------- item tooltip ---------- */
+const RARITY={normal:'#c8c8c8',magic:'#8888ff',rare:'#ffff77',unique:'#af6025'};
+const SLOT_SVG={
+  ring:'<circle cx="12" cy="14.5" r="6"/><path d="M9.5 6.5 12 3l2.5 3.5L12 9.5z"/>',
+  amulet:'<path d="M5 3.5c0 6.5 3.4 8.5 7 8.5s7-2 7-8.5"/><path d="M12 12v2"/><path d="M12 14l3.5 3.5L12 22l-3.5-4.5z"/>',
+  gloves:'<path d="M7 21v-6l-2-4.5"/><path d="M7 15V8"/><path d="M10 14.5V4.5"/><path d="M13 14.5V5.5"/><path d="M16 15V9"/><path d="M16 15l1 6"/><path d="M7 21h10"/>',
+  boots:'<path d="M8 3h6v8l5 3.5V20H5v-4l3-2z"/><path d="M5 16h14"/>',
+  body:'<path d="M8.5 3 3 6l2 4.5 2-1V21h10V9.5l2 1L21 6l-5.5-3c-.6 1.6-1.9 2.5-3.5 2.5S9.1 4.6 8.5 3z"/>',
+  belt:'<rect x="2.5" y="9" width="19" height="6" rx="1"/><rect x="9.5" y="7.5" width="5" height="9" rx="1"/>',
+  helmet:'<path d="M5 16v-5a7 7 0 0 1 14 0v5l-2 4h-3v-4h-4v4H7z"/>',
+  shield:'<path d="M12 3 4.5 5.5v6c0 5 3.5 8.2 7.5 9.5 4-1.3 7.5-4.5 7.5-9.5v-6z"/><path d="M12 3v18"/>',
+  jewel:'<path d="M7 4h10l4 5-9 11L3 9z"/><path d="M3 9h18"/><path d="M9 4 7 9l5 11M15 4l2 5-5 11"/>',
+  quiver:'<path d="M8 6l8 14"/><path d="M6.5 5l3-2 2 3"/><path d="M13 9l3-2M15 13l3-2"/>',
+  bow:'<path d="M6 3c9 4 9 14 0 18"/><path d="M6 3v18"/><path d="M6 12h14"/><path d="M17 9l3 3-3 3"/>',
+  staff:'<path d="M5 21 17 7"/><circle cx="18.5" cy="5.5" r="2.5"/>',
+  wand:'<path d="M4 20 15 9"/><path d="M17 3v5M14.5 5.5h5"/>',
+  claw:'<path d="M6 21c0-8 4-14 10-17"/><path d="M10 21c0-6 3-10 8-12"/><path d="M14 21c0-4 2-7 6-8"/>',
+  dagger:'<path d="M18 5 10 13"/><path d="M18 5h-3.5M18 5v3.5"/><path d="M7.5 11.5l5 5"/><path d="M10 13l-4 5"/>',
+  sword:'<path d="M20 4 9.5 14.5"/><path d="M20 4h-4.5M20 4v4.5"/><path d="M6.5 11.5l6 6"/><path d="M9.5 14.5 5 19"/>',
+  axe:'<path d="M8 21 16 4"/><path d="M13.5 5.5c3-1.5 6 0 7 3-3 1.5-6 .5-7.5-1.5z"/>',
+  mace:'<path d="M5 20l8-8"/><circle cx="16.5" cy="7.5" r="4"/>',
+  generic:'<path d="M12 3 21 12 12 21 3 12z"/>'
+};
+function slotKey(cls){
+  const c=(cls||'').toLowerCase();
+  const tests=[['ring',/\brings?\b/],['amulet',/amulet/],['gloves',/glove/],['boots',/boot/],['body',/body/],['belt',/belt/],['helmet',/helmet/],['shield',/shield/],['jewel',/jewel/],['quiver',/quiver/],['bow',/\bbows?\b/],['staff',/staff|staves/],['wand',/wand/],['claw',/claw/],['dagger',/dagger/],['axe',/\baxes?\b/],['mace',/mace|sceptre/],['sword',/sword/]];
+  for(const [k,r] of tests)if(r.test(c))return k;
+  return 'generic';
+}
+function parseTooltip(raw){
+  const secs=[];let cur=[];
+  raw.split(/\r?\n/).map(x=>x.trim()).forEach(l=>{
+    if(/^-{4,}$/.test(l)){secs.push(cur);cur=[]}else if(l!=='')cur.push(l);
+  });
+  secs.push(cur);
+  const head=secs.shift()||[];
+  let rarity='normal',cls='';const names=[];
+  head.forEach(l=>{
+    let m;
+    if(m=l.match(/^Item Class:\s*(.+)$/i))cls=m[1];
+    else if(m=l.match(/^Rarity:\s*(.+)$/i))rarity=m[1].toLowerCase();
+    else if(!/^\{/.test(l))names.push(l);
+  });
+  return {cls,rarity,names,secs:secs.filter(x=>x.length)};
+}
+function makeTip(it){
+  const used={};
+  if(it.lines)it.lines.forEach(l=>{used[l.text]=l});
+  return {tip:parseTooltip(it.raw),used,w:it.kind==='weapon'?it.w:null,edited:false,src:it,slot:it.kind==='weapon'?'W':'I'};
+}
+function socketsHTML(str){
+  const COL={R:'#d9423a',G:'#3fbf55',B:'#4a6cf0',W:'#ececec',A:'#8d8d8d',D:'#8d8d8d'};
+  let out='';
+  for(const ch of str.trim()){
+    if(ch==='-')out+='<i class="lnk"></i>';
+    else if(ch===' ')out+='<i class="sgap"></i>';
+    else out+=`<i class="sock" style="--sc:${COL[ch]||'#aaa'}"></i>`;
+  }
+  return `<span class="sockets" role="img" aria-label="Sockets ${esc(str)}">${out}</span>`;
+}
+const W_USED={'Physical Damage':'physical','Chaos Damage':'chaos','Elemental Damage':'gold','Critical Strike Chance':'gold','Attacks per Second':'gold'};
+function tipLine(raw,si,isLast,info){
+  if(/^\{/.test(raw))return '';
+  const cr=cmpOf(raw,info);
+  const t=info.tip;
+  let kind='',l=raw.replace(/\s+[—–-]\s*Unscalable Value.*$/i,'').replace(/\((?:\d+(?:\.\d+)?)[-–](?:\d+(?:\.\d+)?)\)/g,'');
+  const tg=l.match(/\s*\((implicit|crafted|fractured|enchant|enchanted|scourge|corrupted)\)\s*$/i);
+  if(tg){kind=tg[1].toLowerCase();l=l.replace(tg[0],'')}
+  l=l.replace(/\s+/g,' ').trim();
+  let m;
+  if(m=l.match(/^Sockets:\s*(.+)$/i))return socketsHTML(m[1]);
+  if(/^(Corrupted|Mirrored|Unidentified|Split|Synthesised Item|Fractured Item)$/i.test(l))return `<span class="tl corr">${esc(l)}</span>`;
+  if(m=l.match(/^([A-Za-z' ]+):\s*(.*)$/)){
+    const label=m[1],aug=/\((augmented|unmet)\)/i.test(m[2]);
+    const value=m[2].replace(/\s*\((augmented|unmet)\)/ig,'');
+    let vhtml=`<span class="pv${aug?' aug':''}">${esc(value)}</span>`;
+    let cls='tl'+(cr?cr.cls:''),style='';
+    if(info.w&&W_USED[label]){
+      const c=W_USED[label]==='gold'?'var(--gold)':cv(W_USED[label]);
+      cls+=' u';style=` style="--c:${c}"`;
+      if(label==='Elemental Damage'){
+        const types=ELEM.filter(x=>info.w[x][1]>0);
+        const parts=value.match(/\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?/g)||[];
+        if(parts.length&&parts.length===types.length)vhtml=parts.map((r,i)=>`<span class="pv" style="color:${cv(types[i])}">${esc(r.replace(/\s/g,''))}</span>`).join(', ');
+      }
+    }
+    if(info.cmpRes)return `<span class="${cls} trow"${style}><span class="tx"><span class="pl">${esc(label)}:</span> ${vhtml}</span>${cr?cr.chip:''}</span>`;
+    return `<span class="${cls}"${style}><span class="pl">${esc(label)}:</span> ${vhtml}${cr?cr.chip:''}</span>`;
+  }
+  if(si===0&&!kind&&!/[\d%+]/.test(l)&&info.w)return `<span class="tl pl">${esc(l)}</span>`;
+  if(t.rarity==='unique'&&isLast&&!/\d/.test(l))return `<span class="tl flav">${esc(l)}</span>`;
+  const u=info.used&&info.used[raw.replace(/\s*\((?:implicit|crafted|fractured|enchant|enchanted|corrupted|scourge)\)\s*$/i,'').replace(/\s+[—–-]\s*Unscalable Value.*$/i,'').replace(/\((?:\d+(?:\.\d+)?)[-–](?:\d+(?:\.\d+)?)\)/g,'').replace(/\s+/g,' ').trim()];
+  const mc='tl tm'+(kind==='crafted'||kind==='enchant'||kind==='enchanted'?' crafted':kind==='fractured'?' fractured':'');
+  if(u&&u.skip)return `<span class="${mc} sk">${esc(l)}<small>not counted</small></span>`;
+  if(u&&info.cmpRes)return `<span class="${mc} u${cr?cr.cls:''} trow" style="--c:${cv(u.type)}"><span class="tx">${esc(l).replace(/(\d+(?:\.\d+)?)/g,'<b class="nv">$1</b>')}</span>${cr?cr.chip:''}</span>`;
+  if(u)return `<span class="${mc} u" style="--c:${cv(u.type)}">${esc(l)}</span>`;
+  if(info.cmpRes)return `<span class="${mc}${cr?cr.cls:''} trow"><span class="tx">${esc(l).replace(/(\d+(?:\.\d+)?)/g,'<b class="nv">$1</b>')}</span>${cr?cr.chip:''}</span>`;
+  return `<span class="${mc}${cr?cr.cls:''}">${esc(l)}${cr?cr.chip:''}</span>`;
+}
+function dpsHead(info,label){return info?`<div class="sec">${label}</div>`:''}
+function addBtn(info){
+  if(!info.src)return '';
+  const has=cmpList.some(c=>c.raw===info.src.raw),full=cmpList.length>=CMAX;
+  const label=has?'In compare list':full?'Compare is full':'Add to compare';
+  return `<button type="button" class="ghost addc" data-addc="${info.slot}"${has||full?' disabled':''}>${label}</button>`;
+}
+function tipHTML(info){
+  if(!info)return '';
+  const t=info.tip,rc=RARITY[t.rarity]||RARITY.normal;
+  if(info.cmpRes)info.seen=new Set();
+  const names=t.names.length?t.names:['Pasted item'];
+  const last=t.secs.length-1;
+  const body=t.secs.map((sec,si)=>{
+    if(/^Requirements:?$/i.test(sec[0])){
+      const parts=[];
+      sec.slice(1).forEach(x=>{
+        const m=x.match(/^(Level|Str|Dex|Int):\s*(\d+)/i);
+        if(m)parts.push(/level/i.test(m[1])?`Level <b>${m[2]}</b>`:`<b>${m[2]}</b> ${m[1]}`);
+      });
+      return parts.length?`<div class="tsec"><span class="tl req">Requires ${parts.join(', ')}</span></div>`:'';
+    }
+    const lines=sec.map(l=>tipLine(l,si,si===last,info)).join('');
+    return lines?`<div class="tsec">${lines}</div>`:'';
+  }).join('');
+  const cap=info.edited?'The fields were edited after pasting, so the numbers below may differ from this item.':info.nodps?'No added damage on this item, so there is nothing to calculate.':(info.w?'Coloured lines are the values used for the DPS below.':'Coloured lines are the added damage counted below.');
+  return (info.bare?'':'<div class="sec secrow">Item'+addBtn(info)+'</div>')+`<div class="tip" style="--rc:${rc}"><div class="tiph"><span class="tipi"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SLOT_SVG[slotKey(t.cls)]}</svg></span><div class="tipn">${names.map(n=>`<b>${esc(n)}</b>`).join('')}</div></div>${body}</div>`+(info.bare?'':`<div class="tcap${info.nodps&&!info.edited?' warn':''}">${cap}</div>`);
+}
+let pastedW=null,pastedI=null;
+
+/* ---------- other offence stats on an item ---------- */
+const GRAD='linear-gradient(90deg,var(--fire),var(--lightning),var(--cold))';
+const OFF=[
+  {k:'aspd',label:'Attack speed',re:/^\+?(\d+(?:\.\d+)?)% increased (?:Attack Speed|Attack and Cast Speed)$/i,unit:'%',col:'var(--gold)'},
+  {k:'phys',label:'Physical damage',re:/^\+?(\d+(?:\.\d+)?)% increased (?:Global )?Physical Damage$/i,unit:'%',col:'var(--phys)',ico:'physical'},
+  {k:'ele',label:'Elemental damage',re:/^\+?(\d+(?:\.\d+)?)% increased Elemental Damage(?: with Attack Skills)?$/i,unit:'%',col:'grad'},
+  {k:'fire',label:'Fire damage',re:/^\+?(\d+(?:\.\d+)?)% increased Fire Damage$/i,unit:'%',col:'var(--fire)',ico:'fire'},
+  {k:'cold',label:'Cold damage',re:/^\+?(\d+(?:\.\d+)?)% increased Cold Damage$/i,unit:'%',col:'var(--cold)',ico:'cold'},
+  {k:'light',label:'Lightning damage',re:/^\+?(\d+(?:\.\d+)?)% increased Lightning Damage$/i,unit:'%',col:'var(--lightning)',ico:'lightning'},
+  {k:'chaos',label:'Chaos damage',re:/^\+?(\d+(?:\.\d+)?)% increased Chaos Damage$/i,unit:'%',col:'var(--chaos)',ico:'chaos'},
+  {k:'dmg',label:'Increased damage',re:/^\+?(\d+(?:\.\d+)?)% increased Damage$/i,unit:'%',col:'var(--text)'},
+  {k:'melee',label:'Melee damage',re:/^\+?(\d+(?:\.\d+)?)% increased Melee Damage$/i,unit:'%',col:'var(--text)'},
+  {k:'attack',label:'Attack damage',re:/^\+?(\d+(?:\.\d+)?)% increased Attack Damage$/i,unit:'%',col:'var(--text)'},
+  {k:'crit',label:'Critical strike chance',re:/^\+?(\d+(?:\.\d+)?)% increased (?:Global )?Critical Strike Chance$/i,unit:'%',col:'var(--gold)'},
+  {k:'cmult',label:'Critical strike multiplier',re:/^\+?(\d+(?:\.\d+)?)% to Global Critical Strike Multiplier$/i,unit:'%',col:'var(--gold)'},
+  {k:'acc',label:'Accuracy rating',re:/^\+(\d+(?:\.\d+)?) to Accuracy Rating$/i,unit:'',col:'var(--text)'},
+  {k:'accp',label:'Accuracy rating',re:/^\+?(\d+(?:\.\d+)?)% increased Accuracy Rating$/i,unit:'%',col:'var(--text)'}
+];
+function offenceStats(info){
+  if(!info||!info.tip)return [];
+  const sums={};
+  info.tip.secs.forEach(sec=>{
+    if(/^Requirements:?$/i.test(sec[0]))return;
+    sec.forEach(raw=>{
+      if(/^\{/.test(raw))return;
+      const l=strip(raw).replace(/\((?:augmented|unmet)\)/ig,'').replace(/\s+/g,' ').trim();
+      for(const o of OFF){const m=l.match(o.re);if(m){const e=sums[o.k]||(sums[o.k]={o,v:0,n:0});e.v+=+m[1];e.n++;break}}
+    });
+  });
+  return OFF.map(o=>sums[o.k]).filter(Boolean);
+}
+function offHTML(info){
+  const st=offenceStats(info);
+  if(!st.length)return '';
+  const rows=st.map(e=>{
+    const o=e.o,style=o.col==='grad'?`background:${GRAD};-webkit-background-clip:text;background-clip:text;color:transparent`:`color:${o.col}`;
+    const ico=o.ico?icon(o.ico,18):'';
+    return `<div class="orow"><span class="on" style="${style}">${ico}${esc(o.label)}</span><span class="ov" style="${style}">+${nf(e.v)}${o.unit}</span></div>`;
+  }).join('');
+  return `<div class="sec">Other offence stats</div><div class="ostats">${rows}</div><p class="hint" style="margin:8px 0 0">Added together from the pasted item. These are not included in the added damage above.</p>`;
+}
+
+/* ---------- compare ---------- */
+const CMAX=4;
+let cmpList=[];
+const NUM=/[+-]?\d+(?:\.\d+)?/g;
+const nf=x=>String(+(+x).toFixed(2));
+const SKIP_PROP=/^(Item Level|Level|Str|Dex|Int|Requirements|Limited to|Sockets|Weapon Range|Radius|Item Class|Rarity|Stack Size)$/i;
+function cmpKey(raw){
+  if(/^\{/.test(raw)||/^-{4,}$/.test(raw))return null;
+  const l=strip(raw).replace(/\((?:augmented|unmet)\)/ig,'').replace(/(\d)\s*-\s*(?=\d)/g,'$1 ').replace(/\s+/g,' ').trim();
+  let m,body=l,pre='';
+  if(m=l.match(/^([A-Za-z' ]+):\s*(.*)$/)){
+    if(SKIP_PROP.test(m[1]))return null;
+    pre='P:'+m[1]+':';body=m[2];
+  }
+  const nums=(body.match(NUM)||[]).map(Number);
+  if(!nums.length)return null;
+  let mean=nums.reduce((a,b)=>a+b,0)/nums.length;
+  if(/^P:(Physical|Elemental|Chaos) Damage:/.test(pre)&&nums.length%2===0){mean=0;for(let i=0;i<nums.length;i+=2)mean+=(nums[i]+nums[i+1])/2}
+  return {key:pre+body.replace(NUM,'#'),mean};
+}
+function cmpOf(raw,info){
+  if(!info.cmpRes)return null;
+  const k=cmpKey(raw);if(!k)return null;
+  const r=info.cmpRes[k.key];if(!r)return null;
+  const first=!info.seen.has(k.key);info.seen.add(k.key);
+  return {cls:' c-'+r.cls,chip:first&&r.delta?`<em class="dl">${r.delta}</em>`:''};
+}
+// values: array (holes allowed) -> {index:{cls,delta}} for entries when 2+ have a value
+function rankVals(values){
+  const idx=[];values.forEach((v,i)=>{if(v!=null)idx.push(i)});
+  if(idx.length<2)return {};
+  const vs=idx.map(i=>values[i]),mx=Math.max(...vs),mn=Math.min(...vs),out={};
+  const same=mx-mn<1e-9;
+  idx.forEach(i=>{
+    const v=values[i];
+    if(same)out[i]={cls:'eq',delta:''};
+    else if(v>mx-1e-9)out[i]={cls:'hi',delta:'▲ Best'};
+    else out[i]={cls:v<mn+1e-9?'lo':'mid',delta:'▼ −'+nf(mx-v)};
+  });
+  return out;
+}
+function cmpMetric(it){
+  if(it.kind==='weapon'){
+    const v=TYPES.reduce((a,t)=>a+(it.w[t][0]+it.w[t][1])/2,0)*it.w.aps;
+    return v>0?{label:'Total DPS',type:'W',v}:null;
+  }
+  const v=TYPES.reduce((a,t)=>a+(it.sums[t][0]+it.sums[t][1])/2,0);
+  return v>0?{label:'Added damage',type:'I',v}:null;
+}
+function cmpPrep(it){
+  const tip=parseTooltip(it.raw),vals={};
+  tip.secs.forEach(sec=>{
+    if(/^Requirements:?$/i.test(sec[0]))return;
+    sec.forEach(raw=>{const k=cmpKey(raw);if(k)vals[k.key]=(vals[k.key]||0)+k.mean});
+  });
+  const mt=makeTip(it);
+  return {name:it.name,raw:it.raw,tip,vals,metric:cmpMetric(it),used:mt.used,w:mt.w};
+}
+const SAMPLE_RINGS=[
+`Item Class: Rings
+Rarity: Rare
+Dread Loop
+Prismatic Ring
+--------
+Requirements:
+Level: 64
+--------
+Item Level: 84
+--------
++9% to all Elemental Resistances (implicit)
+--------
+Adds 7 to 14 Physical Damage to Attacks
+Adds 3 to 51 Lightning Damage to Attacks
++78 to maximum Life
++36% to Cold Resistance`,
+`Item Class: Rings
+Rarity: Rare
+Doom Twist
+Prismatic Ring
+--------
+Requirements:
+Level: 66
+--------
+Item Level: 86
+--------
++8% to all Elemental Resistances (implicit)
+--------
+Adds 5 to 11 Physical Damage to Attacks
+Adds 6 to 40 Lightning Damage to Attacks
++92 to maximum Life
++29% to Cold Resistance
++24% to Fire Resistance`];
+const EMPTY_C='<div class="empty"><p>Paste up to 4 items to compare them side by side. Modifiers with the same wording get a colour: green for the highest value, red for the lowest.</p><button type="button" class="ghost" data-sample="C">Try two sample rings</button></div>';
+function updateCompare(){
+  const res=$('cmpResult');
+  $('tabC').textContent='Compare'+(cmpList.length?' ('+cmpList.length+')':'');
+  $('cmpCount').textContent=cmpList.length?cmpList.length+' / '+CMAX:'';
+  if(!cmpList.length){res.innerHTML=EMPTY_C;return}
+  const keys={};
+  cmpList.forEach((c,i)=>Object.keys(c.vals).forEach(k=>{(keys[k]=keys[k]||[])[i]=c.vals[k]}));
+  const maps=cmpList.map(()=>({}));
+  Object.keys(keys).forEach(k=>{
+    const r=rankVals(Array.from(keys[k]));
+    Object.keys(r).forEach(i=>{maps[i][k]=r[i]});
+  });
+  const mm=cmpList.map(()=>null);
+  ['W','I'].forEach(ty=>{
+    const r=rankVals(cmpList.map(c=>c.metric&&c.metric.type===ty?c.metric.v:undefined));
+    Object.keys(r).forEach(i=>{mm[i]=r[i]});
+  });
+  const legend=cmpList.length>1?'<div class="clegend"><span class="c-hi">Highest</span>'+(cmpList.length>2?'<span class="c-mid">In between</span>':'')+'<span class="c-lo">Lowest</span><small>The right-hand number is measured against the highest value: ▲ Best, or ▼ how far behind it is. Modifiers found on only one item are not coloured.</small></div>':'';
+  res.innerHTML=legend+'<div class="cgrid">'+cmpList.map((c,i)=>{
+    const info={tip:c.tip,used:c.used,w:c.w,bare:true,cmpRes:maps[i]};
+    const m=mm[i];
+    const st=c.metric?`<div class="cstat${m?' c-'+m.cls:''}"><span>${c.metric.label}</span><b>${fmt(c.metric.v,1)}</b>${m&&m.delta?`<em class="dl">${m.delta}</em>`:''}</div>`:'';
+    return `<div class="ccard">${st}<div class="tw"><button type="button" class="rm" data-rm="${i}" aria-label="Remove ${esc(c.name)}">×</button>${tipHTML(info)}</div></div>`;
+  }).join('')+'</div>';
+}
+function addCompare(text,say){
+  if(!/Item Class:|Rarity:/i.test(text)){say('warn','That does not look like item text. Hover an item in game and press Ctrl+C.');return}
+  const added=[];let full=false;
+  parseItems(text).forEach(it=>{
+    if(cmpList.length>=CMAX){full=true;return}
+    cmpList.push(cmpPrep(it));added.push(it.name);
+  });
+  if(!added.length){say('warn','Compare is full ('+CMAX+' items). Remove one first.');return}
+  $('paste').value='';
+  say(full?'warn':'ok','Added '+added.join(', ')+' ('+cmpList.length+' of '+CMAX+')'+(full?'. The rest did not fit.':'.'));
+  update();
+}
+
+/* ---------- weapon ---------- */
+let barW='0',barI='0',tab='W';
+function updateWeapon(){
+  const res=$('result');
+  if(isEmpty(idsW)){
+    clearErrors('');['aps','crit','critMulti'].forEach(k=>fieldMsg(k,'',''));
+    res.innerHTML=tipHTML(pastedW)+SAMPLE_W;barW='0';lastBig.W=null;return;
+  }
+  const v=readRanges(''),aps=num('aps'),crit=num('crit');
+  const cm=val('critMulti')===''?150:Number(val('critMulti'));
+  const {errs,warns}=checkRanges('',v);
+  let w=warns,ae='',aw='',ce='',cw='',me='',mw='';
+  if(badIn('aps')||!isFinite(aps)||aps<=0)ae='Attacks per second must be above 0.';
+  else if(aps>LIM.W.aps[0])ae='Attacks per second can’t be above '+LIM.W.aps[0]+' on a weapon.';
+  else if(aps>LIM.W.aps[1]){aw='Unusually high for a weapon. Check this value.';w++}
+  if(badIn('crit')||!isFinite(crit)||crit<0||crit>LIM.crit[0])ce='Crit chance must be between 0 and 100.';
+  else if(crit>LIM.crit[1]){cw='Unusually high for a weapon. Check this value.';w++}
+  if(badIn('critMulti')||!isFinite(cm)||cm<100)me='Crit multiplier must be 100 or more.';
+  else if(cm>LIM.cm[0])me='Crit multiplier can’t be above '+fmt(LIM.cm[0])+'%.';
+  else if(cm>LIM.cm[1]){mw='Unusually high. Check this value.';w++}
+  fieldMsg('aps',ae,aw);fieldMsg('crit',ce,cw);fieldMsg('critMulti',me,mw);
+  if(Object.keys(errs).length||ae||ce||me){
+    res.innerHTML=tipHTML(pastedW)+'<div class="problem">Fix the fields marked in red to see the DPS.</div>';
+    barW='–';return;
+  }
+  const avg={};TYPES.forEach(t=>avg[t]=(v[t][0]+v[t][1])/2);
+  const hit=sumOf(avg,TYPES);
+  if(hit<=0){res.innerHTML=tipHTML(pastedW)+'<div class="problem">Enter at least one damage range.</div>';barW='0';return}
+  const dps={};TYPES.forEach(t=>dps[t]=avg[t]*aps);
+  const total=sumOf(dps,TYPES),pD=dps.physical,eD=sumOf(dps,ELEM),cD=dps.chaos;
+  const mult=cm/100,factor=1+crit/100*(mult-1),critTotal=total*factor;
+  const critsPerSec=aps*crit/100;
+  const tl=[{label:'pDPS',value:fmt(pD,1),sub:'physical',stripe:'var(--phys)'},
+            {label:'eDPS',value:fmt(eD,1),sub:'elemental',stripe:ELEM_STRIPE,extra:elemMini(dps)}];
+  if(cD>0)tl.push({label:'cDPS',value:fmt(cD,1),sub:'chaos',stripe:'var(--chaos)'});
+  tl.push({label:'With crits',value:fmt(critTotal,1),sub:'total, +'+fmt((factor-1)*100,1)+'%',stripe:'var(--gold)'});
+  const crW=Math.max(0,Math.min(100,crit));
+  const notice=w?'<div class="notice">Some values look unusually high. Check the fields marked in amber.</div>':'';
+  res.innerHTML=tipHTML(pastedW)+dpsHead(pastedW,'Weapon DPS')+notice+`
+    <div class="hero" style="--glow:${cv(dominant(dps))}">
+      <div class="lbl">Total DPS</div>
+      <div class="big" data-big="W" data-v="${total}">${fmt(total,1)}</div>
+      ${stackBar(dps)}
+    </div>
+    ${tiles(tl)}
+    <div class="sec">Damage split</div>
+    ${split(dps,x=>fmt(x,1))}
+    <div class="sec">Critical strikes</div>
+    <div class="meter"><div class="mh"><span class="cl">Crit chance</span><span class="mtrack" role="img" aria-label="Crit chance ${fmt(crit,2)} percent"><span style="width:${crW}%"></span></span><b style="text-align:right">${fmt(crit,2)}%</b></div></div>
+    <div class="cmp">
+      <div class="cbar"><span class="cl">Normal hit</span><span class="mtrack"><span style="width:${(100/mult).toFixed(1)}%;background:var(--muted)"></span></span><b>${fmt(hit,1)}</b></div>
+      <div class="cbar"><span class="cl">With crits</span><span class="mtrack"><span style="width:${(factor/mult*100).toFixed(1)}%;background:var(--gold-dim)"></span></span><b>${fmt(hit*factor,1)}</b></div>
+      <div class="cbar"><span class="cl">Crit hit</span><span class="mtrack"><span style="width:100%"></span></span><b>${fmt(hit*mult,1)}</b></div>
+    </div>
+    <div class="chips">
+      <span class="chip gain">+${fmt(critTotal-total,1)} DPS from crits</span>
+      <span class="chip">${fmt(cm,0)}% multiplier</span>
+      <span class="chip">${critsPerSec>0?'a crit every '+fmt(1/critsPerSec,1)+' s':'no crits'}</span>
+    </div>`;
+  animateBig('W');
+  barW=fmt(total,1);
+}
+
+/* ---------- other item ---------- */
+function updateItem(){
+  const res=$('itemResult');
+  if(isEmpty(idsI)){
+    barI='0';clearErrors('i-');res.innerHTML=tipHTML(pastedI)+(pastedI?NODPS+offHTML(pastedI):SAMPLE_I);lastBig.I=null;return;
+  }
+  const v=readRanges('i-'),{errs,warns}=checkRanges('i-',v);
+  if(Object.keys(errs).length){res.innerHTML=tipHTML(pastedI)+'<div class="problem">Fix the fields marked in red to see the added damage.</div>';barI='–';return}
+  const avg={};TYPES.forEach(t=>avg[t]=(v[t][0]+v[t][1])/2);
+  const tAvg=sumOf(avg,TYPES);
+  if(tAvg<=0){res.innerHTML=tipHTML(pastedI)+'<div class="problem">Enter at least one damage range.</div>';barI='0';return}
+  const lo=TYPES.reduce((a,t)=>a+v[t][0],0),hi=TYPES.reduce((a,t)=>a+v[t][1],0);
+  const eAvg=sumOf(avg,ELEM);
+  const tl=[{label:'Physical',value:fmt(avg.physical,1),sub:'average',stripe:'var(--phys)'},
+            {label:'Elemental',value:fmt(eAvg,1),sub:'average',stripe:ELEM_STRIPE,extra:elemMini(avg)}];
+  if(avg.chaos>0)tl.push({label:'Chaos',value:fmt(avg.chaos,1),sub:'average',stripe:'var(--chaos)'});
+  barI=fmt(tAvg,1);
+  const notice=warns?'<div class="notice">Some values look unusually high. Check the fields marked in amber.</div>':'';
+  res.innerHTML=tipHTML(pastedI)+dpsHead(pastedI,'Added damage')+notice+`
+    <div class="hero" style="--glow:${cv(dominant(avg))}">
+      <div class="lbl">Average damage added per hit</div>
+      <div class="big" data-big="I" data-v="${tAvg}">${fmt(tAvg,1)}</div>
+      ${stackBar(avg)}
+    </div>
+    <p class="hint" style="margin:12px 0 0">Ranges from ${fmt(lo,1)} to ${fmt(hi,1)} before increased and more modifiers.</p>
+    ${tiles(tl)}
+    <div class="sec">Average damage by type</div>
+    ${split(avg,x=>fmt(x,1))}`+offHTML(pastedI);
+  animateBig('I');
+}
+
+function paintBar(){
+  $('barDps').textContent=tab==='W'?barW:tab==='I'?barI:cmpList.length+' / '+CMAX;
+  $('barLbl').textContent=tab==='W'?'Weapon DPS':tab==='I'?'Average damage added':'Items compared';
+}
+function setTab(t){
+  tab=t;
+  document.querySelector('.cols').classList.toggle('wide',t==='C');
+  document.body.classList.toggle('cmpmode',t==='C');
+  ['W','I','C'].forEach(k=>{
+    const on=(k===t);
+    $('panel'+k).hidden=!on;$('res'+k).hidden=!on;
+    $('tab'+k).setAttribute('aria-selected',on);$('tab'+k).tabIndex=on?0:-1;
+  });
+  paintBar();
+}
+function update(){updateWeapon();updateItem();updateCompare();paintBar()}
+
+/* ---------- item text reader ---------- */
+
+function strip(l){
+  return l.replace(/\s*\((?:implicit|crafted|fractured|enchant|enchanted|corrupted|scourge)\)\s*$/i,'')
+    .replace(/\s+[—–-]\s*Unscalable Value.*$/i,'')
+    .replace(/\((?:\d+(?:\.\d+)?)[-–](?:\d+(?:\.\d+)?)\)/g,'')
+    .replace(/\s+/g,' ').trim();
+}
+const ADDS=/^Adds (\d+(?:\.\d+)?) to (\d+(?:\.\d+)?) (Physical|Fire|Cold|Lightning|Chaos) Damage(?: (.*))?$/i;
+function parseChunk(chunk){
+  const lines=chunk.split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!/^-{4,}$/.test(x));
+  if(!lines.length)return null;
+  const isWeapon=/^Attacks per Second:/m.test(chunk);
+  let name='Pasted item';
+  const ri=lines.findIndex(l=>/^Rarity:/i.test(l));
+  if(ri>=0){
+    const nm=[],max=/Rare|Unique/i.test(lines[ri])?2:1;
+    for(let i=ri+1;i<lines.length&&nm.length<max;i++){if(/:|%|^Adds /.test(lines[i]))break;nm.push(lines[i])}
+    if(nm.length)name=nm.join(' · ');
+  }
+  const adds=[];
+  lines.forEach(l=>{
+    if(/^[A-Za-z' ]+:\s/.test(l)||/^\{/.test(l))return;
+    const m=strip(l).match(ADDS);
+    if(!m)return;
+    adds.push({text:strip(l),type:m[3].toLowerCase(),min:+m[1],max:+m[2],tail:(m[4]||'').trim()});
+  });
+  if(isWeapon){
+    const w={physical:[0,0],fire:[0,0],cold:[0,0],lightning:[0,0],chaos:[0,0],crit:0,aps:0,guessed:false};
+    let m;
+    if(m=chunk.match(/^Physical Damage:\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/m))w.physical=[+m[1],+m[2]];
+    if(m=chunk.match(/^Chaos Damage:\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/m))w.chaos=[+m[1],+m[2]];
+    const el=chunk.match(/^Elemental Damage:\s*(.+)$/m);
+    if(el){
+      const ranges=[...el[1].matchAll(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/g)].map(x=>[+x[1],+x[2]]);
+      const order=adds.filter(a=>!a.tail&&ELEM.includes(a.type)).map(a=>a.type).sort((a,b)=>ELEM.indexOf(a)-ELEM.indexOf(b));
+      let types=order;
+      if(order.length!==ranges.length){types=ELEM.slice(0,ranges.length);w.guessed=true}
+      ranges.forEach((r,i)=>{if(types[i])w[types[i]]=r});
+    }
+    if(m=chunk.match(/^Critical Strike Chance:\s*([\d.]+)%/m))w.crit=+m[1];
+    if(m=chunk.match(/^Attacks per Second:\s*([\d.]+)/m))w.aps=+m[1];
+    return {kind:'weapon',name,w,raw:chunk};
+  }
+  const sums={};TYPES.forEach(t=>sums[t]=[0,0]);
+  const shown=adds.map(a=>{
+    let skip='';
+    if(/\bspells?\b/i.test(a.tail))skip='spell damage, not counted';
+    else if(/\b(if|while|when|against|per|recently|for each)\b/i.test(a.tail))skip='conditional, not counted';
+    if(!skip){sums[a.type][0]+=a.min;sums[a.type][1]+=a.max}
+    const wt=a.tail.match(/\bwith (.+)$/i);
+    return {text:a.text,skip,type:a.type,note:(!skip&&wt)?'only applies with '+wt[1]:''};
+  });
+  return {kind:'gear',name,sums,lines:shown,raw:chunk};
+}
+function parseItems(text){
+  const chunks=/Item Class:/i.test(text)?text.split(/^(?=\s*Item Class:)/m).filter(c=>c.trim()):[text];
+  return chunks.map(parseChunk).filter(Boolean);
+}
+
+function pasteItem(){
+  const st=$('status'),text=$('paste').value;
+  const say=(cls,msg)=>{st.className='pill '+cls;st.textContent=msg};
+  if(!text.trim()){say('warn','Paste the item text into the box first.');return}
+  if(tab==='C'){addCompare(text,say);return}
+  const items=parseItems(text);
+  const weapons=items.filter(i=>i.kind==='weapon'),gear=items.filter(i=>i.kind==='gear'&&i.lines.some(l=>!l.skip));
+  const gearAny=items.filter(i=>i.kind==='gear'&&i.lines.length);
+  if(!weapons.length&&!gear.length){
+    const it=items[items.length-1];
+    if(!/Item Class:|Rarity:/i.test(text)||!it||it.kind!=='gear'){say('warn','That does not look like item text. Hover an item in game and press Ctrl+C.');return}
+    idsI.forEach(id=>$(id).value='');
+    pastedI=makeTip(it);pastedI.nodps=true;
+    $('paste').value='';setTab('I');
+    say('ok','Item shown: '+it.name+'. '+(gearAny.length?'Its added damage is spell only or conditional, so no DPS can be calculated.':'It has no added damage, so no DPS can be calculated.'));
+    update();return;
+  }
+  const msgs=[];let guessed=false;
+  if(weapons.length){
+    const it=weapons[weapons.length-1];
+    setRanges('',it.w);$('aps').value=it.w.aps||'';$('crit').value=it.w.crit||'';
+    guessed=it.w.guessed;pastedW=makeTip(it);
+    msgs.push('Weapon form filled: '+it.name+(guessed?' (element types were guessed, check the fire, cold and lightning rows)':''));
+  }
+  if(gear.length){
+    const g=gear[gear.length-1];
+    setRanges('i-',g.sums);pastedI=makeTip(g);
+    msgs.push('Other item form filled: '+g.name);
+    if(gear.length>1)msgs.push((gear.length-1)+' other item'+(gear.length>2?'s were':' was')+' skipped, paste one at a time');
+  }
+  $('paste').value='';
+  setTab(weapons.length?'W':'I');
+  say(guessed||gear.length>1?'warn':'ok',msgs.join('. ')+'.');
+  update();
+}
+
+/* ---------- wiring ---------- */
+idsW.forEach(id=>$(id).addEventListener('input',()=>{if(pastedW)pastedW.edited=true;update()}));
+idsI.forEach(id=>$(id).addEventListener('input',()=>{if(pastedI)pastedI.edited=true;update()}));
+$('btnPaste').addEventListener('click',pasteItem);
+$('paste').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();pasteItem()}});
+$('clearW').addEventListener('click',()=>{idsW.forEach(id=>$(id).value='');pastedW=null;update()});
+$('clearI').addEventListener('click',()=>{idsI.forEach(id=>$(id).value='');pastedI=null;update()});
+const ORDER=['W','I','C'];
+ORDER.forEach((k,i)=>{
+  $('tab'+k).addEventListener('click',()=>setTab(k));
+  $('tab'+k).addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const n=ORDER[(i+(e.key==='ArrowRight'?1:2))%3];setTab(n);$('tab'+n).focus()}
+  });
+});
+$('clearC').addEventListener('click',()=>{cmpList=[];update()});
+$('cmpResult').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;cmpList.splice(+b.dataset.rm,1);update()});
+$('bar').addEventListener('click',()=>{const el=$('res'+tab);try{el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}catch(e){el.scrollIntoView()}});
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-addc]');
+  if(a){
+    const info=a.dataset.addc==='W'?pastedW:pastedI;
+    if(!info||!info.src||cmpList.length>=CMAX||cmpList.some(c=>c.raw===info.src.raw))return;
+    cmpList.push(cmpPrep(info.src));
+    const st=$('status');st.className='pill ok';st.textContent='Added '+info.src.name+' to compare ('+cmpList.length+' of '+CMAX+').';
+    update();return;
+  }
+  const b=e.target.closest('[data-sample]');if(!b)return;
+  if(b.dataset.sample==='W'){
+    pastedW=null;
+    setRanges('',{physical:[142,237],fire:[0,0],cold:[0,0],lightning:[2,167],chaos:[0,0]});
+    $('aps').value='1.49';$('crit').value='6.7';
+  }else if(b.dataset.sample==='C'){
+    cmpList=[];SAMPLE_RINGS.forEach(t=>parseItems(t).forEach(it=>cmpList.push(cmpPrep(it))));
+  }else{
+    pastedI=null;
+    setRanges('i-',{physical:[3,4],fire:[5,9],cold:[0,0],lightning:[1,12],chaos:[0,0]});
+  }
+  update();
+});
+/* DEV-ONLY START: random item generator for testing, remove before publishing */
+(function(){
+  const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+  const pick=a=>a[ri(0,a.length-1)];
+  const A=['Dread','Doom','Gloom','Storm','Havoc','Soul','Grim','Blood','Ghoul','Vile','Rune','Ash','Pain','Hate','Void','Mind'];
+  const B=['Loop','Twist','Band','Coil','Grip','Edge','Reaver','Cleaver','Shell','Veil','Heart','Bane','Mark','Brand','Thirst','Wrap'];
+  const name=()=>pick(A)+' '+pick(B);
+  const res=()=>pick(['Fire','Cold','Lightning'])+' Resistance';
+  const addDmg=()=>{
+    const t=pick(['Physical','Fire','Cold','Lightning']);
+    if(t==='Physical'){const a=ri(2,9);return `Adds ${a} to ${a+ri(3,9)} Physical Damage to Attacks`}
+    if(t==='Lightning'){const a=ri(1,6);return `Adds ${a} to ${ri(25,85)} Lightning Damage to Attacks`}
+    const a=ri(4,24);return `Adds ${a} to ${Math.round(a*(1.6+Math.random()*0.5))+ri(2,8)} ${t} Damage to Attacks`;
+  };
+  const life=()=>`+${ri(40,115)} to maximum Life`;
+  const mana=()=>`+${ri(30,80)} to maximum Mana`;
+  const resist=()=>`+${ri(15,46)}% to ${res()}`;
+  const attr=()=>`+${ri(20,55)} to ${pick(['Strength','Dexterity','Intelligence'])}`;
+  const ele=()=>`${ri(8,42)}% increased Elemental Damage with Attack Skills`;
+  const rarity=()=>`${ri(8,30)}% increased Rarity of Items found`;
+  const SLOTS={
+    ring:{cls:'Rings',bases:['Prismatic Ring','Coral Ring','Diamond Ring','Opal Ring'],implicit:()=>`+${ri(6,12)}% to all Elemental Resistances`,pool:[addDmg,addDmg,addDmg,ele,life,mana,resist,resist,resist,attr,rarity],props:()=>[]},
+    amulet:{cls:'Amulets',bases:['Onyx Amulet','Citrine Amulet','Agate Amulet','Marble Amulet'],implicit:()=>`+${ri(10,20)} to all Attributes`,pool:[addDmg,addDmg,ele,life,mana,resist,resist,attr,rarity,()=>`${ri(10,40)}% increased Critical Strike Chance`,()=>`+${ri(15,35)}% to Global Critical Strike Multiplier`],props:()=>[]},
+    gloves:{cls:'Gloves',bases:['Fingerless Silk Gloves','Sharkskin Gloves','Titan Gauntlets'],implicit:null,pool:[addDmg,addDmg,life,resist,resist,resist,()=>`${ri(5,20)}% increased Attack Speed`,()=>`${ri(10,40)}% increased Evasion Rating`],props:()=>[`Evasion Rating: ${ri(120,260)} (augmented)`,`Energy Shield: ${ri(20,60)} (augmented)`]},
+    boots:{cls:'Boots',bases:['Slink Boots','Sorcerer Boots','Titan Greaves'],implicit:null,pool:[()=>`${ri(20,35)}% increased Movement Speed`,life,resist,resist,resist,attr,mana,()=>`${ri(10,40)}% increased Evasion Rating`],props:()=>[`Evasion Rating: ${ri(150,320)} (augmented)`]},
+    belt:{cls:'Belts',bases:['Leather Belt','Heavy Belt','Chain Belt','Crystal Belt'],implicit:()=>`+${ri(25,45)} to maximum Life`,pool:[life,resist,resist,attr,()=>`+${ri(20,60)} to maximum Energy Shield`,()=>`${ri(10,30)}% increased Armour`,()=>`${ri(10,30)}% increased Flask Charges gained`],props:()=>[]},
+    body:{cls:'Body Armours',bases:['Astral Plate','Glorious Plate','Vaal Regalia','Zodiac Leather'],implicit:null,pool:[life,life,resist,resist,resist,attr,()=>`${ri(10,40)}% increased Armour`,()=>`+${ri(40,100)} to maximum Energy Shield`],props:()=>[`Armour: ${ri(600,1400)} (augmented)`]},
+    shield:{cls:'Shields',bases:['Titanium Spirit Shield','Vaal Buckler','Spiked Bundle'],implicit:()=>`+${ri(12,25)}% Chance to Block Attack Damage`,pool:[life,resist,resist,resist,()=>`${ri(10,40)}% increased Armour`,()=>`+${ri(20,70)} to maximum Energy Shield`,attr],props:()=>[`Chance to Block: ${ri(24,30)}%`,`Armour: ${ri(100,400)} (augmented)`]},
+    jewel:{cls:'Jewels',bases:['Crimson Jewel','Viridian Jewel','Cobalt Jewel'],implicit:null,pool:[()=>`${ri(5,15)}% increased Damage`,()=>`${ri(8,18)}% increased Physical Damage`,()=>`${ri(8,18)}% increased Melee Damage`,()=>`${ri(4,10)}% increased Attack Speed`,()=>`${ri(10,20)}% increased Critical Strike Chance`,()=>`+${ri(8,15)}% to Global Critical Strike Multiplier`,()=>`${ri(3,8)}% increased maximum Life`,()=>`+${ri(10,16)}% to ${res()}`],props:()=>[]}
+  };
+  const tipDivider='--------';
+  function gear(slot){
+    const d=SLOTS[slot],lines=['Item Class: '+d.cls,'Rarity: Rare',name(),pick(d.bases),tipDivider];
+    d.props().forEach(x=>lines.push(x));
+    if(d.props().length)lines.push(tipDivider);
+    if(slot!=='jewel'){lines.push('Requirements:','Level: '+ri(40,75),tipDivider)}
+    lines.push('Item Level: '+ri(60,86),tipDivider);
+    if(d.implicit){lines.push(d.implicit()+' (implicit)',tipDivider)}
+    const n=ri(4,6),seen=new Set();
+    for(let i=0;i<n*3&&seen.size<n;i++){const m=pick(d.pool)();const k=m.replace(/[+\d.]+/g,'#');if(!seen.has(k)){seen.add(k);lines.push(m)}}
+    return lines.join('\n');
+  }
+  const WEAPONS=[
+    {cls:'One Hand Swords',type:'One Handed Sword',base:'Eternal Sword',phys:[40,90],aps:[1.3,1.6],crit:[5,6.5]},
+    {cls:'One Hand Axes',type:'One Handed Axe',base:'Runic Hatchet',phys:[45,100],aps:[1.2,1.5],crit:[5,6.2]},
+    {cls:'Two Hand Axes',type:'Two Handed Axe',base:'Vaal Axe',phys:[120,230],aps:[1.15,1.5],crit:[5,6.5]},
+    {cls:'Daggers',type:'Dagger',base:'Platinum Kris',phys:[20,45],aps:[1.4,1.8],crit:[6,8]},
+    {cls:'Claws',type:'Claw',base:'Imperial Claw',phys:[25,55],aps:[1.4,1.7],crit:[5.5,7.5]}
+  ];
+  function weapon(){
+    const w=pick(WEAPONS),min=ri(w.phys[0],w.phys[1]),max=Math.round(min*(1.5+Math.random()*0.5));
+    const aps=(w.aps[0]+Math.random()*(w.aps[1]-w.aps[0])).toFixed(2),crit=(w.crit[0]+Math.random()*(w.crit[1]-w.crit[0])).toFixed(2);
+    const pmin=Math.round(min*(1+Math.random()*1.4)),pmax=Math.round(max*(1+Math.random()*1.4));
+    const els=['Fire','Cold','Lightning'].filter(()=>Math.random()<0.55);
+    if(!els.length)els.push(pick(['Fire','Cold','Lightning']));
+    const ranges=els.map(t=>{const a=t==='Lightning'?ri(1,8):ri(8,40);return [a,t==='Lightning'?ri(40,140):Math.round(a*(1.6+Math.random()*.5))+ri(3,12)]});
+    const L=['Item Class: '+w.cls,'Rarity: Rare',name(),w.base,tipDivider,w.type,'Quality: +20% (augmented)',`Physical Damage: ${pmin}-${pmax} (augmented)`,`Elemental Damage: ${ranges.map(r=>r[0]+'-'+r[1]).join(', ')} (augmented)`];
+    if(Math.random()<0.25)L.push(`Chaos Damage: ${ri(5,15)}-${ri(16,40)} (augmented)`);
+    L.push(`Critical Strike Chance: ${crit}% (augmented)`,`Attacks per Second: ${aps} (augmented)`,'Weapon Range: 11',tipDivider,'Requirements:','Level: '+ri(55,75),'Str: '+ri(60,125),tipDivider,'Item Level: '+ri(70,86),tipDivider);
+    els.forEach((t,i)=>L.push(`Adds ${ranges[i][0]} to ${ranges[i][1]} ${t} Damage`));
+    L.push(`${ri(80,180)}% increased Physical Damage`);
+    if(Math.random()<0.7)L.push(`${ri(7,20)}% increased Attack Speed`);
+    if(Math.random()<0.7)L.push(`+${ri(15,40)}% to Global Critical Strike Multiplier`);
+    return L.join('\n');
+  }
+  function make(kind){
+    if(kind==='auto')kind=tab==='W'?'weapon':tab==='I'?pick(['ring','amulet','gloves','boots','belt','body','shield','jewel']):'any';
+    if(kind==='any')kind=pick(['weapon','ring','amulet','gloves','boots','belt','body','shield','jewel']);
+    return kind==='weapon'?weapon():gear(kind);
+  }
+  const fill=()=>{$('paste').value=make($('devType').value);$('paste').focus()};
+  $('devFill').addEventListener('click',fill);
+  $('devRead').addEventListener('click',()=>{fill();pasteItem()});
+})();
+/* DEV-ONLY END */
+update();
+})();
+</script>
+</body>
+</html>
