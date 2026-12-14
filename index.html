@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PoE item DPS</title>
-<meta name="claude:search" content="A colour-coded Path of Exile DPS calculator. Type in or paste a weapon's damage ranges, attack speed and crit stats to see total, physical and elemental DPS, a donut chart of each damage type's share, and a visual crit breakdown. A second tab takes the added damage on any ring, gloves, boots, body armour, belt, amulet or jewel and shows the DPS it adds. Dark page with gold trim, forms on the left and results on the right.">
+<meta name="claude:search" content="A colour-coded Path of Exile DPS calculator. Type in or paste a weapon's damage ranges, attack speed and crit stats to see total, physical and elemental DPS, a donut chart of each damage type's share, and a visual crit breakdown. Pasted items also show defensive totals such as resistances, life and energy shield. A second tab takes the added damage on any ring, gloves, boots, body armour, belt, amulet or jewel and shows the DPS it adds. Dark page with gold trim, forms on the left and results on the right.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -239,7 +239,7 @@ body.cmpmode .top,body.cmpmode .wrap{max-width:1360px}
 <header class="top">
   <div class="brand">
     <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2 31 17 17 32 3 17Z" fill="none" stroke="#e3b660" stroke-width="2"/><path d="M17 9 25 17 17 25 9 17Z" fill="#e3b660"/></svg>
-    <div><h1>PoE item DPS</h1><p class="sub">Weapon DPS, the damage an item adds, or compare up to 4 items</p></div>
+    <div><h1>PoE item DPS</h1><p class="sub">Weapon DPS, item damage and defences, or compare up to 4 items</p></div>
   </div>
   <div class="seg" role="tablist" aria-label="What to calculate">
     <button type="button" role="tab" id="tabW" aria-selected="true" aria-controls="panelW">Weapon</button>
@@ -501,7 +501,7 @@ function socketsHTML(str){
   }
   return `<span class="sockets" role="img" aria-label="Sockets ${esc(str)}">${out}</span>`;
 }
-const W_USED={'Physical Damage':'physical','Chaos Damage':'chaos','Elemental Damage':'gold','Critical Strike Chance':'gold','Attacks per Second':'gold'};
+const W_USED={'Physical Damage':'physical','Fire Damage':'fire','Cold Damage':'cold','Lightning Damage':'lightning','Chaos Damage':'chaos','Elemental Damage':'gold','Critical Strike Chance':'gold','Critical Hit Chance':'gold','Attacks per Second':'gold'};
 function tipLine(raw,si,isLast,info){
   if(/^\{/.test(raw))return '';
   const cr=cmpOf(raw,info);
@@ -610,6 +610,67 @@ function offHTML(info){
     return `<div class="orow"><span class="on" style="${style}">${ico}${esc(o.label)}</span><span class="ov" style="${style}">+${nf(e.v)}${o.unit}</span></div>`;
   }).join('');
   return `<div class="sec">Other offence stats</div><div class="ostats">${rows}</div><p class="hint" style="margin:8px 0 0">Added together from the pasted item. These are not included in the added damage above.</p>`;
+}
+const RESISTANCE_RE=/^([+-]?\d+(?:\.\d+)?)% to (Fire|Cold|Lightning|Chaos) Resistance$/i;
+const PAIR_RESISTANCE_RE=/^([+-]?\d+(?:\.\d+)?)% to (Fire|Cold|Lightning) and (Fire|Cold|Lightning) Resistances$/i;
+const ALL_ELEM_RESISTANCE_RE=/^([+-]?\d+(?:\.\d+)?)% to all Elemental Resistances$/i;
+const ALL_RESISTANCE_RE=/^([+-]?\d+(?:\.\d+)?)% to all Resistances$/i;
+const DEFENCE_PROPERTIES=[
+  {k:'armour',label:'Armour',re:/^(?:Armour|Armor):\s*([\d,]+)/i},
+  {k:'evasion',label:'Evasion Rating',re:/^Evasion Rating:\s*([\d,]+)/i},
+  {k:'es',label:'Energy Shield',re:/^Energy Shield:\s*([\d,]+)/i},
+  {k:'spirit',label:'Spirit',re:/^Spirit:\s*([\d,]+)/i}
+];
+const DEFENCE_MODS=[
+  {k:'life',label:'Maximum Life',re:/^\+?(\d+(?:\.\d+)?) to maximum Life$/i,unit:''},
+  {k:'lifePct',label:'Increased maximum Life',re:/^\+?(\d+(?:\.\d+)?)% increased maximum Life$/i,unit:'%'},
+  {k:'mana',label:'Maximum Mana',re:/^\+?(\d+(?:\.\d+)?) to maximum Mana$/i,unit:''},
+  {k:'es',label:'Maximum Energy Shield',re:/^\+?(\d+(?:\.\d+)?) to maximum Energy Shield$/i,unit:''},
+  {k:'armour',label:'Armour',re:/^\+?(\d+(?:\.\d+)?) to (?:Armour|Armor)$/i,unit:''},
+  {k:'armourPct',label:'Increased Armour',re:/^\+?(\d+(?:\.\d+)?)% increased (?:Armour|Armor)$/i,unit:'%'},
+  {k:'evasion',label:'Evasion Rating',re:/^\+?(\d+(?:\.\d+)?) to Evasion Rating$/i,unit:''},
+  {k:'evasionPct',label:'Increased Evasion Rating',re:/^\+?(\d+(?:\.\d+)?)% increased Evasion Rating$/i,unit:'%'},
+  {k:'esPct',label:'Increased Energy Shield',re:/^\+?(\d+(?:\.\d+)?)% increased (?:maximum )?Energy Shield$/i,unit:'%'},
+  {k:'spirit',label:'Spirit',re:/^\+?(\d+(?:\.\d+)?) to Spirit$/i,unit:''}
+];
+function defensiveStats(info){
+  if(!info||!info.tip)return '';
+  const res={fire:0,cold:0,lightning:0,chaos:0},sums={},properties={};
+  let hasRes=false;
+  info.tip.secs.forEach(sec=>{
+    if(/^Requirements:?$/i.test(sec[0]))return;
+    sec.forEach(raw=>{
+      if(/^\{/.test(raw))return;
+      const l=strip(raw).replace(/\((?:augmented|unmet)\)/ig,'').replace(/\s+/g,' ').trim();
+      let m;
+      for(const p of DEFENCE_PROPERTIES){
+        if(m=l.match(p.re)){properties[p.k]={label:p.label,value:Number(m[1].replace(/,/g,''))};return}
+      }
+      m=l.match(RESISTANCE_RE);
+      if(m){res[m[2].toLowerCase()]+=+m[1];hasRes=true;return}
+      if(m=l.match(PAIR_RESISTANCE_RE)){
+        res[m[2].toLowerCase()]+=+m[1];res[m[3].toLowerCase()]+=+m[1];hasRes=true;return;
+      }
+      if(m=l.match(ALL_ELEM_RESISTANCE_RE)){
+        ELEM.forEach(t=>res[t]+=+m[1]);hasRes=true;return;
+      }
+      if(m=l.match(ALL_RESISTANCE_RE)){
+        TYPES.slice(1).forEach(t=>res[t]+=+m[1]);hasRes=true;return;
+      }
+      for(const d of DEFENCE_MODS){
+        if(m=l.match(d.re)){const e=sums[d.k]||(sums[d.k]={d,v:0});e.v+=+m[1];break}
+      }
+    });
+  });
+  const rows=[];
+  if(hasRes)TYPES.slice(1).forEach(t=>rows.push({label:NAMES[t]+' Resistance',value:fmt(res[t],1)+'%',col:cv(t)}));
+  DEFENCE_PROPERTIES.forEach(p=>{const e=properties[p.k];if(e)rows.push({label:e.label,value:fmt(e.value),col:'var(--text)'})});
+  DEFENCE_MODS.forEach(d=>{
+    const e=sums[d.k];
+    if(e&&!properties[d.k])rows.push({label:d.label,value:'+'+fmt(e.v,Number.isInteger(e.v)?0:1)+d.unit,col:'var(--text)'});
+  });
+  if(!rows.length)return '';
+  return `<div class="sec">Defensive stats</div><div class="ostats">${rows.map(r=>`<div class="orow"><span class="on" style="color:${r.col}">${esc(r.label)}</span><span class="ov">${r.value}</span></div>`).join('')}</div>`;
 }
 
 /* ---------- compare ---------- */
@@ -749,7 +810,7 @@ function updateWeapon(){
   const res=$('result');
   if(isEmpty(idsW)){
     clearErrors('');['aps','crit','critMulti'].forEach(k=>fieldMsg(k,'',''));
-    res.innerHTML=tipHTML(pastedW)+SAMPLE_W;barW='0';lastBig.W=null;return;
+    res.innerHTML=tipHTML(pastedW)+SAMPLE_W+defensiveStats(pastedW);barW='0';lastBig.W=null;return;
   }
   const v=readRanges(''),aps=num('aps'),crit=num('crit');
   const cm=val('critMulti')===''?150:Number(val('critMulti'));
@@ -765,12 +826,12 @@ function updateWeapon(){
   else if(cm>LIM.cm[1]){mw='Unusually high. Check this value.';w++}
   fieldMsg('aps',ae,aw);fieldMsg('crit',ce,cw);fieldMsg('critMulti',me,mw);
   if(Object.keys(errs).length||ae||ce||me){
-    res.innerHTML=tipHTML(pastedW)+'<div class="problem">Fix the fields marked in red to see the DPS.</div>';
+    res.innerHTML=tipHTML(pastedW)+'<div class="problem">Fix the fields marked in red to see the DPS.</div>'+defensiveStats(pastedW);
     barW='–';return;
   }
   const avg={};TYPES.forEach(t=>avg[t]=(v[t][0]+v[t][1])/2);
   const hit=sumOf(avg,TYPES);
-  if(hit<=0){res.innerHTML=tipHTML(pastedW)+'<div class="problem">Enter at least one damage range.</div>';barW='0';return}
+  if(hit<=0){res.innerHTML=tipHTML(pastedW)+'<div class="problem">Enter at least one damage range.</div>'+defensiveStats(pastedW);barW='0';return}
   const dps={};TYPES.forEach(t=>dps[t]=avg[t]*aps);
   const total=sumOf(dps,TYPES),pD=dps.physical,eD=sumOf(dps,ELEM),cD=dps.chaos;
   const mult=cm/100,factor=1+crit/100*(mult-1),critTotal=total*factor;
@@ -801,7 +862,7 @@ function updateWeapon(){
       <span class="chip gain">+${fmt(critTotal-total,1)} DPS from crits</span>
       <span class="chip">${fmt(cm,0)}% multiplier</span>
       <span class="chip">${critsPerSec>0?'a crit every '+fmt(1/critsPerSec,1)+' s':'no crits'}</span>
-    </div>`;
+    </div>`+defensiveStats(pastedW);
   animateBig('W');
   barW=fmt(total,1);
 }
@@ -810,13 +871,13 @@ function updateWeapon(){
 function updateItem(){
   const res=$('itemResult');
   if(isEmpty(idsI)){
-    barI='0';clearErrors('i-');res.innerHTML=tipHTML(pastedI)+(pastedI?NODPS+offHTML(pastedI):SAMPLE_I);lastBig.I=null;return;
+    barI='0';clearErrors('i-');res.innerHTML=tipHTML(pastedI)+(pastedI?NODPS+offHTML(pastedI)+defensiveStats(pastedI):SAMPLE_I);lastBig.I=null;return;
   }
   const v=readRanges('i-'),{errs,warns}=checkRanges('i-',v);
-  if(Object.keys(errs).length){res.innerHTML=tipHTML(pastedI)+'<div class="problem">Fix the fields marked in red to see the added damage.</div>';barI='–';return}
+  if(Object.keys(errs).length){res.innerHTML=tipHTML(pastedI)+'<div class="problem">Fix the fields marked in red to see the added damage.</div>'+defensiveStats(pastedI);barI='–';return}
   const avg={};TYPES.forEach(t=>avg[t]=(v[t][0]+v[t][1])/2);
   const tAvg=sumOf(avg,TYPES);
-  if(tAvg<=0){res.innerHTML=tipHTML(pastedI)+'<div class="problem">Enter at least one damage range.</div>';barI='0';return}
+  if(tAvg<=0){res.innerHTML=tipHTML(pastedI)+'<div class="problem">Enter at least one damage range.</div>'+defensiveStats(pastedI);barI='0';return}
   const lo=TYPES.reduce((a,t)=>a+v[t][0],0),hi=TYPES.reduce((a,t)=>a+v[t][1],0);
   const eAvg=sumOf(avg,ELEM);
   const tl=[{label:'Physical',value:fmt(avg.physical,1),sub:'average',stripe:'var(--phys)'},
@@ -833,7 +894,7 @@ function updateItem(){
     <p class="hint" style="margin:12px 0 0">Ranges from ${fmt(lo,1)} to ${fmt(hi,1)} before increased and more modifiers.</p>
     ${tiles(tl)}
     <div class="sec">Average damage by type</div>
-    ${split(avg,x=>fmt(x,1))}`+offHTML(pastedI);
+    ${split(avg,x=>fmt(x,1))}`+offHTML(pastedI)+defensiveStats(pastedI);
   animateBig('I');
 }
 
@@ -866,7 +927,7 @@ const ADDS=/^Adds (\d+(?:\.\d+)?) to (\d+(?:\.\d+)?) (Physical|Fire|Cold|Lightni
 function parseChunk(chunk){
   const lines=chunk.split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!/^-{4,}$/.test(x));
   if(!lines.length)return null;
-  const isWeapon=/^Attacks per Second:/m.test(chunk);
+  const isWeapon=/^Attacks per Second:/m.test(chunk)||/^Item Class:.*\b(?:Bows?|Crossbows?|Wands?|Staves|Quarterstaves|Spears?|Swords?|Axes?|Maces?|Daggers?|Claws?|Sceptres?|Fishing Rods?)\b/im.test(chunk);
   let name='Pasted item';
   const ri=lines.findIndex(l=>/^Rarity:/i.test(l));
   if(ri>=0){
@@ -886,15 +947,29 @@ function parseChunk(chunk){
     let m;
     if(m=chunk.match(/^Physical Damage:\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/m))w.physical=[+m[1],+m[2]];
     if(m=chunk.match(/^Chaos Damage:\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/m))w.chaos=[+m[1],+m[2]];
+    const namedElem=new Set();
+    ELEM.forEach(t=>{
+      const label=NAMES[t];
+      const re=new RegExp('^'+label+' Damage:\\s*(\\d+(?:\\.\\d+)?)\\s*-\\s*(\\d+(?:\\.\\d+)?)','im');
+      const range=chunk.match(re);
+      if(range){w[t]=[+range[1],+range[2]];namedElem.add(t)}
+    });
     const el=chunk.match(/^Elemental Damage:\s*(.+)$/m);
     if(el){
       const ranges=[...el[1].matchAll(/(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/g)].map(x=>[+x[1],+x[2]]);
-      const order=adds.filter(a=>!a.tail&&ELEM.includes(a.type)).map(a=>a.type).sort((a,b)=>ELEM.indexOf(a)-ELEM.indexOf(b));
+      const order=adds.filter(a=>ELEM.includes(a.type)&&!/spells?/i.test(a.tail)&&!/\b(if|while|when|against|per|recently|for each)\b/i.test(a.tail)).map(a=>a.type);
       let types=order;
-      if(order.length!==ranges.length){types=ELEM.slice(0,ranges.length);w.guessed=true}
-      ranges.forEach((r,i)=>{if(types[i])w[types[i]]=r});
+      if(order.length!==ranges.length){
+        if(namedElem.size)types=[];
+        else{types=ELEM.slice(0,ranges.length);w.guessed=true}
+      }
+      ranges.forEach((r,i)=>{if(types[i]&&!namedElem.has(types[i]))w[types[i]]=r});
+    }else{
+      adds.filter(a=>ELEM.includes(a.type)&&!/spells?/i.test(a.tail)&&!/\b(if|while|when|against|per|recently|for each)\b/i.test(a.tail)).forEach(a=>{
+        if(!namedElem.has(a.type)){w[a.type][0]+=a.min;w[a.type][1]+=a.max}
+      });
     }
-    if(m=chunk.match(/^Critical Strike Chance:\s*([\d.]+)%/m))w.crit=+m[1];
+    if(m=chunk.match(/^Critical (?:Strike|Hit) Chance:\s*([\d.]+)%/m))w.crit=+m[1];
     if(m=chunk.match(/^Attacks per Second:\s*([\d.]+)/m))w.aps=+m[1];
     return {kind:'weapon',name,w,raw:chunk};
   }
