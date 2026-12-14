@@ -228,10 +228,6 @@ body.cmpmode .top,body.cmpmode .wrap{max-width:1360px}
   .addc{min-height:36px}
   button.quiet{padding:8px 10px}
 }
-.dev{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:8px 10px;border:1px dashed var(--warn);border-radius:8px;font-size:13px}
-.dev b{color:var(--warn);letter-spacing:.1em}
-.dev select{font:inherit;color:var(--text);background:#0f0d0a;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
-.dev button{padding:6px 12px;font-size:13px}
 .tcap{font-size:12.5px;color:var(--muted);margin:8px 2px 16px;text-align:left}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#100d09;border:0;border-top:1px solid var(--gold-dim);border-radius:0;padding:12px 18px;display:none;justify-content:space-between;align-items:baseline;z-index:5;width:100%}
 .bar b{font:700 26px var(--display);color:var(--gold);font-variant-numeric:tabular-nums}
@@ -265,16 +261,6 @@ body.cmpmode .top,body.cmpmode .wrap{max-width:1360px}
           <span id="status" class="pill" role="status"></span>
           <span class="kbd">Ctrl+Enter also works</span>
         </div>
-        <!-- DEV-ONLY START -->
-        <div class="dev">
-          <b>DEV</b>
-          <select id="devType" aria-label="Random item type">
-            <option value="auto">Auto (by tab)</option><option value="weapon">Weapon</option><option value="ring">Ring</option><option value="amulet">Amulet</option><option value="gloves">Gloves</option><option value="boots">Boots</option><option value="belt">Belt</option><option value="body">Body armour</option><option value="shield">Shield</option><option value="jewel">Jewel</option><option value="any">Any item</option>
-          </select>
-          <button type="button" class="ghost" id="devFill">Fill random item</button>
-          <button type="button" class="ghost" id="devRead">Fill and read</button>
-        </div>
-        <!-- DEV-ONLY END -->
       </section>
 
       <section class="card" id="panelW" role="tabpanel" aria-labelledby="tabW">
@@ -1003,81 +989,6 @@ document.addEventListener('click',e=>{
   }
   update();
 });
-/* DEV-ONLY START: random item generator for testing, remove before publishing */
-(function(){
-  const ri=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
-  const pick=a=>a[ri(0,a.length-1)];
-  const A=['Dread','Doom','Gloom','Storm','Havoc','Soul','Grim','Blood','Ghoul','Vile','Rune','Ash','Pain','Hate','Void','Mind'];
-  const B=['Loop','Twist','Band','Coil','Grip','Edge','Reaver','Cleaver','Shell','Veil','Heart','Bane','Mark','Brand','Thirst','Wrap'];
-  const name=()=>pick(A)+' '+pick(B);
-  const res=()=>pick(['Fire','Cold','Lightning'])+' Resistance';
-  const addDmg=()=>{
-    const t=pick(['Physical','Fire','Cold','Lightning']);
-    if(t==='Physical'){const a=ri(2,9);return `Adds ${a} to ${a+ri(3,9)} Physical Damage to Attacks`}
-    if(t==='Lightning'){const a=ri(1,6);return `Adds ${a} to ${ri(25,85)} Lightning Damage to Attacks`}
-    const a=ri(4,24);return `Adds ${a} to ${Math.round(a*(1.6+Math.random()*0.5))+ri(2,8)} ${t} Damage to Attacks`;
-  };
-  const life=()=>`+${ri(40,115)} to maximum Life`;
-  const mana=()=>`+${ri(30,80)} to maximum Mana`;
-  const resist=()=>`+${ri(15,46)}% to ${res()}`;
-  const attr=()=>`+${ri(20,55)} to ${pick(['Strength','Dexterity','Intelligence'])}`;
-  const ele=()=>`${ri(8,42)}% increased Elemental Damage with Attack Skills`;
-  const rarity=()=>`${ri(8,30)}% increased Rarity of Items found`;
-  const SLOTS={
-    ring:{cls:'Rings',bases:['Prismatic Ring','Coral Ring','Diamond Ring','Opal Ring'],implicit:()=>`+${ri(6,12)}% to all Elemental Resistances`,pool:[addDmg,addDmg,addDmg,ele,life,mana,resist,resist,resist,attr,rarity],props:()=>[]},
-    amulet:{cls:'Amulets',bases:['Onyx Amulet','Citrine Amulet','Agate Amulet','Marble Amulet'],implicit:()=>`+${ri(10,20)} to all Attributes`,pool:[addDmg,addDmg,ele,life,mana,resist,resist,attr,rarity,()=>`${ri(10,40)}% increased Critical Strike Chance`,()=>`+${ri(15,35)}% to Global Critical Strike Multiplier`],props:()=>[]},
-    gloves:{cls:'Gloves',bases:['Fingerless Silk Gloves','Sharkskin Gloves','Titan Gauntlets'],implicit:null,pool:[addDmg,addDmg,life,resist,resist,resist,()=>`${ri(5,20)}% increased Attack Speed`,()=>`${ri(10,40)}% increased Evasion Rating`],props:()=>[`Evasion Rating: ${ri(120,260)} (augmented)`,`Energy Shield: ${ri(20,60)} (augmented)`]},
-    boots:{cls:'Boots',bases:['Slink Boots','Sorcerer Boots','Titan Greaves'],implicit:null,pool:[()=>`${ri(20,35)}% increased Movement Speed`,life,resist,resist,resist,attr,mana,()=>`${ri(10,40)}% increased Evasion Rating`],props:()=>[`Evasion Rating: ${ri(150,320)} (augmented)`]},
-    belt:{cls:'Belts',bases:['Leather Belt','Heavy Belt','Chain Belt','Crystal Belt'],implicit:()=>`+${ri(25,45)} to maximum Life`,pool:[life,resist,resist,attr,()=>`+${ri(20,60)} to maximum Energy Shield`,()=>`${ri(10,30)}% increased Armour`,()=>`${ri(10,30)}% increased Flask Charges gained`],props:()=>[]},
-    body:{cls:'Body Armours',bases:['Astral Plate','Glorious Plate','Vaal Regalia','Zodiac Leather'],implicit:null,pool:[life,life,resist,resist,resist,attr,()=>`${ri(10,40)}% increased Armour`,()=>`+${ri(40,100)} to maximum Energy Shield`],props:()=>[`Armour: ${ri(600,1400)} (augmented)`]},
-    shield:{cls:'Shields',bases:['Titanium Spirit Shield','Vaal Buckler','Spiked Bundle'],implicit:()=>`+${ri(12,25)}% Chance to Block Attack Damage`,pool:[life,resist,resist,resist,()=>`${ri(10,40)}% increased Armour`,()=>`+${ri(20,70)} to maximum Energy Shield`,attr],props:()=>[`Chance to Block: ${ri(24,30)}%`,`Armour: ${ri(100,400)} (augmented)`]},
-    jewel:{cls:'Jewels',bases:['Crimson Jewel','Viridian Jewel','Cobalt Jewel'],implicit:null,pool:[()=>`${ri(5,15)}% increased Damage`,()=>`${ri(8,18)}% increased Physical Damage`,()=>`${ri(8,18)}% increased Melee Damage`,()=>`${ri(4,10)}% increased Attack Speed`,()=>`${ri(10,20)}% increased Critical Strike Chance`,()=>`+${ri(8,15)}% to Global Critical Strike Multiplier`,()=>`${ri(3,8)}% increased maximum Life`,()=>`+${ri(10,16)}% to ${res()}`],props:()=>[]}
-  };
-  const tipDivider='--------';
-  function gear(slot){
-    const d=SLOTS[slot],lines=['Item Class: '+d.cls,'Rarity: Rare',name(),pick(d.bases),tipDivider];
-    d.props().forEach(x=>lines.push(x));
-    if(d.props().length)lines.push(tipDivider);
-    if(slot!=='jewel'){lines.push('Requirements:','Level: '+ri(40,75),tipDivider)}
-    lines.push('Item Level: '+ri(60,86),tipDivider);
-    if(d.implicit){lines.push(d.implicit()+' (implicit)',tipDivider)}
-    const n=ri(4,6),seen=new Set();
-    for(let i=0;i<n*3&&seen.size<n;i++){const m=pick(d.pool)();const k=m.replace(/[+\d.]+/g,'#');if(!seen.has(k)){seen.add(k);lines.push(m)}}
-    return lines.join('\n');
-  }
-  const WEAPONS=[
-    {cls:'One Hand Swords',type:'One Handed Sword',base:'Eternal Sword',phys:[40,90],aps:[1.3,1.6],crit:[5,6.5]},
-    {cls:'One Hand Axes',type:'One Handed Axe',base:'Runic Hatchet',phys:[45,100],aps:[1.2,1.5],crit:[5,6.2]},
-    {cls:'Two Hand Axes',type:'Two Handed Axe',base:'Vaal Axe',phys:[120,230],aps:[1.15,1.5],crit:[5,6.5]},
-    {cls:'Daggers',type:'Dagger',base:'Platinum Kris',phys:[20,45],aps:[1.4,1.8],crit:[6,8]},
-    {cls:'Claws',type:'Claw',base:'Imperial Claw',phys:[25,55],aps:[1.4,1.7],crit:[5.5,7.5]}
-  ];
-  function weapon(){
-    const w=pick(WEAPONS),min=ri(w.phys[0],w.phys[1]),max=Math.round(min*(1.5+Math.random()*0.5));
-    const aps=(w.aps[0]+Math.random()*(w.aps[1]-w.aps[0])).toFixed(2),crit=(w.crit[0]+Math.random()*(w.crit[1]-w.crit[0])).toFixed(2);
-    const pmin=Math.round(min*(1+Math.random()*1.4)),pmax=Math.round(max*(1+Math.random()*1.4));
-    const els=['Fire','Cold','Lightning'].filter(()=>Math.random()<0.55);
-    if(!els.length)els.push(pick(['Fire','Cold','Lightning']));
-    const ranges=els.map(t=>{const a=t==='Lightning'?ri(1,8):ri(8,40);return [a,t==='Lightning'?ri(40,140):Math.round(a*(1.6+Math.random()*.5))+ri(3,12)]});
-    const L=['Item Class: '+w.cls,'Rarity: Rare',name(),w.base,tipDivider,w.type,'Quality: +20% (augmented)',`Physical Damage: ${pmin}-${pmax} (augmented)`,`Elemental Damage: ${ranges.map(r=>r[0]+'-'+r[1]).join(', ')} (augmented)`];
-    if(Math.random()<0.25)L.push(`Chaos Damage: ${ri(5,15)}-${ri(16,40)} (augmented)`);
-    L.push(`Critical Strike Chance: ${crit}% (augmented)`,`Attacks per Second: ${aps} (augmented)`,'Weapon Range: 11',tipDivider,'Requirements:','Level: '+ri(55,75),'Str: '+ri(60,125),tipDivider,'Item Level: '+ri(70,86),tipDivider);
-    els.forEach((t,i)=>L.push(`Adds ${ranges[i][0]} to ${ranges[i][1]} ${t} Damage`));
-    L.push(`${ri(80,180)}% increased Physical Damage`);
-    if(Math.random()<0.7)L.push(`${ri(7,20)}% increased Attack Speed`);
-    if(Math.random()<0.7)L.push(`+${ri(15,40)}% to Global Critical Strike Multiplier`);
-    return L.join('\n');
-  }
-  function make(kind){
-    if(kind==='auto')kind=tab==='W'?'weapon':tab==='I'?pick(['ring','amulet','gloves','boots','belt','body','shield','jewel']):'any';
-    if(kind==='any')kind=pick(['weapon','ring','amulet','gloves','boots','belt','body','shield','jewel']);
-    return kind==='weapon'?weapon():gear(kind);
-  }
-  const fill=()=>{$('paste').value=make($('devType').value);$('paste').focus()};
-  $('devFill').addEventListener('click',fill);
-  $('devRead').addEventListener('click',()=>{fill();pasteItem()});
-})();
-/* DEV-ONLY END */
 update();
 })();
 </script>
