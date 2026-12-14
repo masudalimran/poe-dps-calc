@@ -11,7 +11,7 @@
 <style>
 /* Layout idea: header with tab switch, forms left, one big colour-coded result card right (sticky), DPS button pinned to the bottom on phones. */
 :root{
-  --bg:#050608;--panel:#0c0e11;--panel2:#12151a;--line:#282c33;--text:#edf0f5;--muted:#969daa;--gold:#d8dde5;--gold-dim:#747c88;
+  --bg:#050608;--panel:#0c0e11;--panel2:#12151a;--line:#282c33;--line2:#3a414b;--text:#edf0f5;--muted:#969daa;--gold:#d8dde5;--gold-dim:#747c88;
   --good:#7cc27a;--bad:#ff8d76;--warn:#f2b84b;
   --phys:#d3d6dc;--fire:#ff6b3d;--cold:#52b6ff;--lightning:#ffd83d;--chaos:#c86bf0;
   --display:'Cinzel',Georgia,serif;--body:'Source Sans 3',system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -65,7 +65,15 @@ input.bad{border-color:var(--bad)}
 .steps li::before{content:counter(s);width:20px;height:20px;border-radius:50%;background:#1a1e24;color:var(--gold);font:700 12px var(--body);display:grid;place-items:center}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .game-choice{display:flex;align-items:center;gap:10px;margin:0 0 10px;color:var(--muted);font-size:13px}
-.game-choice select{padding:6px 10px}
+.game-select{position:relative;z-index:4;color:var(--text)}
+.game-trigger{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:150px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#090b0e;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.game-trigger:hover,.game-trigger[aria-expanded=true]{border-color:var(--gold-dim);background:#111419}
+.game-chevron{width:7px;height:7px;flex:none;margin-top:-4px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);transition:transform .12s ease}
+.game-trigger[aria-expanded=true] .game-chevron{margin-top:4px;transform:rotate(225deg)}
+.game-menu{position:absolute;top:calc(100% + 6px);left:0;display:grid;min-width:100%;padding:4px;border:1px solid var(--line2);border-radius:9px;background:var(--panel);box-shadow:0 12px 28px #000b}
+.game-menu[hidden]{display:none}
+.game-option{padding:7px 10px;border-radius:6px;color:var(--muted);font-size:13px;white-space:nowrap;cursor:pointer}
+.game-option:hover,.game-option:focus,.game-option[aria-selected=true]{outline:none;background:#1b1e24;color:var(--gold)}
 .pill{font-size:14px;color:var(--muted);display:none;align-items:center;gap:7px}
 .pill.ok,.pill.warn{display:inline-flex}
 .pill.ok{color:var(--good)}.pill.warn{color:var(--bad)}
@@ -116,9 +124,9 @@ input.caution{border-color:var(--warn)}
 .split{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .donutw{position:relative;width:124px;height:124px;flex:none}
 .donutw svg{display:block}
-.dc{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.1;pointer-events:none}
-.dc b{font:700 20px var(--display);font-variant-numeric:tabular-nums}
-.dc span{font-size:11px;color:var(--muted)}
+.dc{position:absolute;inset:27%;display:grid;place-content:center;box-sizing:border-box;overflow:hidden;padding:1px 2px;text-align:center;line-height:1.05;pointer-events:none}
+.dc b{max-width:100%;overflow:hidden;font:700 15px var(--display);font-variant-numeric:tabular-nums}
+.dc span{max-width:100%;overflow:hidden;color:var(--muted);font-size:9px;white-space:nowrap}
 .legend{flex:1;min-width:200px;display:grid;gap:10px}
 .lrow{--c:var(--phys);display:grid;grid-template-columns:minmax(70px,1fr) auto 56px;gap:3px 10px;align-items:center;font-size:15px;font-variant-numeric:tabular-nums}
 .lrow .tn{display:flex;gap:8px;align-items:center;color:var(--c);font-weight:600}
@@ -146,6 +154,7 @@ input.caution{border-color:var(--warn)}
 .tipn b{display:block;font:600 17px/1.25 var(--display);color:var(--rc);letter-spacing:.02em}
 .tsec{padding:8px 14px}
 .tsec+.tsec{border-top:1px solid color-mix(in srgb,var(--rc) 22%,#252930)}
+.sample-mod-label{margin-bottom:4px;color:var(--gold);font-size:10px;font-weight:700;letter-spacing:.12em;text-align:left;text-transform:uppercase}
 .tl{display:block}
 .pl{color:#9299a5}
 .pv{color:#fff}.pv.aug{color:#8888ff}
@@ -178,6 +187,39 @@ input.caution{border-color:var(--warn)}
 .orow.total .on,.orow.total .ov{color:var(--gold)}
 .orow .on{display:flex;align-items:center;gap:8px;font-weight:600}
 .orow .ov{font:700 17px var(--body);font-variant-numeric:tabular-nums}
+.defstats{display:grid;gap:0}
+.def-line{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:start;padding:8px 2px;border-bottom:1px solid var(--line)}
+.def-line:last-child{border-bottom:0}
+.def-label{color:var(--muted);font-size:13px;font-weight:700}
+.def-items{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 5px}
+.resistance-line .def-items{flex-wrap:nowrap;min-width:0;white-space:nowrap;overflow-x:clip}
+.resistance-line .def-items::-webkit-scrollbar{display:none}
+.def-item{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap;font-size:14px}
+.def-item span{color:var(--muted);font-size:12px}
+.def-item b,.def-res{color:var(--stat-color,var(--text));font-weight:700;font-variant-numeric:tabular-nums}
+.def-res{white-space:nowrap}
+.def-sep{color:var(--muted)}
+.def-totals{display:inline-flex;align-items:center;gap:5px;border-left:1px solid var(--line2);padding-left:7px;color:var(--gold);font-size:12px;font-weight:700;white-space:nowrap;margin-left:5px}
+.def-total{position:relative;display:inline-block;cursor:help}
+.def-total:before,.def-total:after{position:absolute;z-index:20;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .12s ease,transform .12s ease}
+.def-total:after{right:0;bottom:calc(100% + 8px);padding:6px 9px;border:1px solid var(--line2);border-radius:7px;background:var(--panel2);box-shadow:0 8px 22px #000b;color:var(--text);content:attr(data-tooltip);font:600 12px var(--body);white-space:nowrap;transform:translateY(3px)}
+.def-total:before{right:4px;bottom:calc(100% + 2px);width:8px;height:8px;border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);background:var(--panel2);content:"";transform:rotate(45deg)}
+.def-total:hover:before,.def-total:hover:after,.def-total:focus-visible:before,.def-total:focus-visible:after{visibility:visible;opacity:1}
+.def-total:hover:after,.def-total:focus-visible:after{transform:translateY(0)}
+.def-total:focus-visible{outline:1px solid var(--gold);outline-offset:3px;border-radius:2px}
+.def-item.total b{color:var(--gold)}
+.life-line .def-items{align-items:center}
+.life-total{font-size:15px}
+.life-details{position:relative;display:inline-flex;align-self:center}
+.life-details summary{display:grid;place-items:center;list-style:none;width:19px;height:19px;border:1px solid var(--line2);border-radius:50%;color:var(--muted);font:700 12px var(--body);cursor:pointer;user-select:none}
+.life-details summary::-webkit-details-marker{display:none}
+.life-details summary:hover,.life-details[open] summary{color:var(--gold);border-color:var(--gold)}
+.life-popover{position:absolute;z-index:5;left:0;bottom:calc(100% + 8px);width:max-content;max-width:min(340px,calc(100vw - 120px));padding:10px 12px;border:1px solid var(--line2);border-radius:9px;background:var(--panel);box-shadow:0 12px 32px #000b}
+.life-popover:after{position:absolute;left:8px;bottom:-6px;width:10px;height:10px;border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);background:var(--panel);content:"";transform:rotate(45deg)}
+.life-breakdown{display:grid;gap:7px}
+.life-breakdown .def-item{justify-content:space-between;gap:18px}
+.life-note{max-width:310px;margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.4}
+@media (max-width:560px){.def-line{grid-template-columns:80px minmax(0,1fr);gap:8px}.def-items{gap:5px 9px}.resistance-line{grid-template-columns:65px minmax(0,1fr);gap:4px}.resistance-line .def-items{gap:2px 3px}.resistance-line .def-totals{font-size:10px;margin-left:2px}}
 .secrow:first-child{margin-top:0}
 .secrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .addc{padding:4px 12px;font-size:13px;letter-spacing:0;text-transform:none;font-family:var(--body)}
@@ -239,6 +281,49 @@ body.cmpmode .top,body.cmpmode .wrap{max-width:1360px}
 .bar span{color:var(--muted);font-size:13px}
 @media (max-width:900px){.bar{display:flex}}
 @media (min-width:901px){body{padding-bottom:28px}}
+@media (min-width:1400px){
+  .top,.wrap{max-width:1680px}
+  .cols{grid-template-columns:minmax(0,1fr) 620px;gap:24px}
+  body.cmpmode .top,body.cmpmode .wrap{max-width:1680px}
+}
+@media (min-width:1400px) and (min-height:850px){
+  .top{padding:14px 20px 4px}
+  .wrap{padding:4px 20px 12px}
+  .left,.right{gap:12px}
+  .right{top:8px;max-height:calc(100vh - 80px)}
+  .card{padding:12px}
+  h2{margin-bottom:8px}
+  .steps{margin-bottom:8px;font-size:13px}
+  .row{margin-top:8px}
+  .game-choice{margin-bottom:6px}
+  .dmgwrap{margin-top:3px}
+  .dmg{padding:2px 6px}
+  .fields{gap:8px;margin-top:10px}
+  .hint{font-size:13px}
+  .sec{margin:9px 0 5px}
+  .hero{padding:10px}
+  .big{font-size:44px;margin:2px 0 7px}
+  .tiles{gap:6px;margin-top:8px}
+  .tile{padding:8px 8px 8px 12px}
+  .tile b{font-size:18px}
+  .split{gap:10px}
+  .donutw{width:96px;height:96px}
+  .donutw svg{width:100%;height:100%}
+  .legend{gap:6px;min-width:160px}
+  .lrow{font-size:13px;gap:2px 6px}
+  .meter{margin-bottom:4px}
+  .meter .mh,.cbar{grid-template-columns:80px minmax(0,1fr) 54px;gap:6px;font-size:12px}
+  .cmp{gap:4px}
+  .chips{margin-top:6px}
+  .tip{font-size:13px;line-height:1.25}
+  .tiph{padding:5px 8px}
+  .tipn b{font-size:15px;line-height:1.15}
+  .tsec{padding:3px 8px}
+  .tcap{font-size:11px;margin:3px 2px 5px}
+  .def-line{padding:4px 2px}
+  .def-items{gap:2px 4px}
+  .def-totals{font-size:10px;margin-left:1px}
+}
 </style>
 
 <header class="top">
@@ -259,13 +344,24 @@ body.cmpmode .top,body.cmpmode .wrap{max-width:1360px}
       <section class="card">
         <h2>Paste item</h2>
         <ol class="steps"><li>Hover an item in game and press Ctrl+C</li><li>Paste it below</li><li>Press Read pasted item</li></ol>
-        <label class="game-choice" for="gameMode">Strength-to-Life game
-          <select id="gameMode">
+        <div class="game-choice">
+          <span id="gameModeLabel">Strength-to-Life game</span>
+          <div class="game-select">
+            <button type="button" class="game-trigger" id="gameModeButton" aria-haspopup="listbox" aria-expanded="false" aria-controls="gameModeOptions" aria-labelledby="gameModeLabel gameModeValue">
+              <span id="gameModeValue">Auto-detect</span><span class="game-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="game-menu" id="gameModeOptions" role="listbox" aria-labelledby="gameModeLabel" hidden>
+              <div class="game-option" role="option" data-value="auto" aria-selected="true" tabindex="0">Auto-detect</div>
+              <div class="game-option" role="option" data-value="poe1" aria-selected="false" tabindex="-1">Path of Exile 1</div>
+              <div class="game-option" role="option" data-value="poe2" aria-selected="false" tabindex="-1">Path of Exile 2</div>
+            </div>
+          </div>
+          <select id="gameMode" hidden aria-hidden="true" tabindex="-1">
             <option value="auto">Auto-detect</option>
             <option value="poe1">Path of Exile 1</option>
             <option value="poe2">Path of Exile 2</option>
           </select>
-        </label>
+        </div>
         <label for="paste" class="lbl" style="display:none">Item text</label>
         <textarea id="paste" rows="4" spellcheck="false" placeholder="Item Class: Rings&#10;Rarity: Rare&#10;..."></textarea>
         <div class="row">
@@ -365,6 +461,62 @@ const isEmpty=ids=>ids.every(id=>val(id)===''&&!($(id).validity&&$(id).validity.
 
 function setRanges(prefix,v){TYPES.forEach(t=>{$(prefix+t+'-min').value=v[t][0]||'';$(prefix+t+'-max').value=v[t][1]||''})}
 function readRanges(prefix){const v={};TYPES.forEach(t=>v[t]=[num(prefix+t+'-min'),num(prefix+t+'-max')]);return v}
+const randInt=(min,max)=>Math.floor(Math.random()*(max-min+1))+min;
+const randomFrom=items=>items[randInt(0,items.length-1)];
+function randomRareName(){
+  const first=['Ashen','Dusk','Frost','Gale','Silent','Storm'];
+  const second=['Bite','Crest','Echo','Pact','Rift','Whorl'];
+  return randomFrom(first)+' '+randomFrom(second);
+}
+function randomAddedDamage(type,minLimit,maxBonus){
+  const min=randInt(1,minLimit);
+  return `Adds ${min} to ${min+randInt(2,maxBonus)} ${NAMES[type]} Damage to Attacks`;
+}
+function randomWeaponSample(){
+  const physicalMin=randInt(70,140),physicalMax=physicalMin+randInt(60,140);
+  const crit=(randInt(50,95)/10).toFixed(1),aps=(randInt(110,190)/100).toFixed(2);
+  const prefixes=ELEM.map(t=>randomAddedDamage(t,20,90));
+  const suffixes=[`+${randInt(10,30)} to Strength`,`+${randInt(12,30)}% to Fire Resistance`,`+${randInt(12,30)}% to Cold Resistance`];
+  const raw=`Item Class: Bows
+Rarity: Rare
+${randomRareName()}
+${randomFrom(['Short Bow','Thicket Bow','Long Bow'])}
+--------
+Physical Damage: ${physicalMin}-${physicalMax}
+Critical Strike Chance: ${crit}%
+Attacks per Second: ${aps}
+--------
+${prefixes.join('\n')}
+--------
+${suffixes.join('\n')}`;
+  const info=makeTip(parseChunk(raw));
+  info.sampleGroups={1:'Prefixes',2:'Suffixes'};
+  info.used=Object.fromEntries(prefixes.map(line=>[line,{type:line.match(/ (Physical|Fire|Cold|Lightning|Chaos) Damage /i)[1].toLowerCase()}]));
+  return info;
+}
+function randomItemSample(){
+  const prefixes=[
+    randomAddedDamage('physical',5,18),
+    randomAddedDamage(randomFrom(ELEM),12,36),
+    `+${randInt(30,85)} to maximum Life`
+  ];
+  const suffixes=[
+    `+${randInt(12,28)}% to Fire Resistance`,
+    `+${randInt(12,28)}% to Cold Resistance`,
+    `+${randInt(8,20)}% to all Elemental Resistances`
+  ];
+  const raw=`Item Class: Rings
+Rarity: Rare
+${randomRareName()}
+${randomFrom(['Iron Ring','Sapphire Ring','Topaz Ring','Two-Stone Ring'])}
+--------
+${prefixes.join('\n')}
+--------
+${suffixes.join('\n')}`;
+  const info=makeTip(parseChunk(raw));
+  info.sampleGroups={0:'Prefixes',1:'Suffixes'};
+  return info;
+}
 // [hard limit, warning threshold]
 const LIM={W:{dmg:[10000,3000],aps:[10,4]},I:{dmg:[3000,600]},crit:[100,15],cm:[2000,700]};
 const badIn=id=>!!($(id).validity&&$(id).validity.badInput);
@@ -575,7 +727,8 @@ function tipHTML(info){
       return parts.length?`<div class="tsec"><span class="tl req">Requires ${parts.join(', ')}</span></div>`:'';
     }
     const lines=sec.map(l=>tipLine(l,si,si===last,info)).join('');
-    return lines?`<div class="tsec">${lines}</div>`:'';
+    const group=info.sampleGroups&&info.sampleGroups[si];
+    return lines?`<div class="tsec">${group?`<div class="sample-mod-label">${group}</div>`:''}${lines}</div>`:'';
   }).join('');
   const cap=info.edited?'The fields were edited after pasting, so the numbers below may differ from this item.':info.nodps?'No added damage on this item, so there is nothing to calculate.':(info.w?'Coloured lines are the values used for the DPS below.':'Coloured lines are the added damage counted below.');
   return (info.bare?'':'<div class="sec secrow">Item'+addBtn(info)+'</div>')+`<div class="tip" style="--rc:${rc}"><div class="tiph"><span class="tipi"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SLOT_SVG[slotKey(t.cls)]}</svg></span><div class="tipn">${names.map(n=>`<b>${esc(n)}</b>`).join('')}</div></div>${body}</div>`+(info.bare?'':`<div class="tcap${info.nodps&&!info.edited?' warn':''}">${cap}</div>`);
@@ -661,7 +814,7 @@ function gameFor(info){
 }
 function defensiveStats(info){
   if(!info||!info.tip)return '';
-  const res={fire:0,cold:0,lightning:0,chaos:0},sums={},properties={};
+  const res={fire:0,cold:0,lightning:0,chaos:0},resPresent={fire:false,cold:false,lightning:false,chaos:false},sums={},properties={};
   let hasRes=false,strength=0;
   info.tip.secs.forEach(sec=>{
     if(/^Requirements:?$/i.test(sec[0]))return;
@@ -673,15 +826,16 @@ function defensiveStats(info){
         if(m=l.match(p.re)){properties[p.k]={label:p.label,value:Number(m[1].replace(/,/g,''))};return}
       }
       m=l.match(RESISTANCE_RE);
-      if(m){res[m[2].toLowerCase()]+=+m[1];hasRes=true;return}
+      if(m){const t=m[2].toLowerCase();res[t]+=+m[1];resPresent[t]=true;hasRes=true;return}
       if(m=l.match(PAIR_RESISTANCE_RE)){
-        res[m[2].toLowerCase()]+=+m[1];res[m[3].toLowerCase()]+=+m[1];hasRes=true;return;
+        const a=m[2].toLowerCase(),b=m[3].toLowerCase();
+        res[a]+=+m[1];res[b]+=+m[1];resPresent[a]=true;resPresent[b]=true;hasRes=true;return;
       }
       if(m=l.match(ALL_ELEM_RESISTANCE_RE)){
-        ELEM.forEach(t=>res[t]+=+m[1]);hasRes=true;return;
+        ELEM.forEach(t=>{res[t]+=+m[1];resPresent[t]=true});hasRes=true;return;
       }
       if(m=l.match(ALL_RESISTANCE_RE)){
-        TYPES.slice(1).forEach(t=>res[t]+=+m[1]);hasRes=true;return;
+        TYPES.slice(1).forEach(t=>{res[t]+=+m[1];resPresent[t]=true});hasRes=true;return;
       }
       for(const re of STRENGTH_MODS){
         if(m=l.match(re)){strength+=+m[1];return}
@@ -691,40 +845,50 @@ function defensiveStats(info){
       }
     });
   });
-  const rows=[];
+  const lines=[];
   let strengthNote='';
   const directLife=sums.life?sums.life.v:0;
   const game=strength?gameFor(info):null;
   if(hasRes){
-    TYPES.slice(1).forEach(t=>rows.push({label:NAMES[t]+' Resistance',value:fmt(res[t])+'%',col:cv(t)}));
-    rows.push({label:'Total Elemental Resistances',value:fmt(sumOf(res,ELEM))+'%',col:'var(--gold)',total:true,title:'Sum of Fire, Cold, and Lightning resistance'});
-    rows.push({label:'Total Resistance',value:fmt(sumOf(res,TYPES.slice(1)))+'%',col:'var(--gold)',total:true,title:'Sum of Fire, Cold, Lightning, and Chaos resistance'});
+    const resistances=TYPES.slice(1).map(t=>`<b class="def-res" style="color:${cv(t)}">${resPresent[t]?fmt(res[t])+'%':'-'}</b>`).join('<span class="def-sep" aria-hidden="true">/</span>');
+    const elemental=fmt(sumOf(res,ELEM)),total=fmt(sumOf(res,TYPES.slice(1)));
+    const aria=TYPES.slice(1).map(t=>NAMES[t]+' '+(resPresent[t]?fmt(res[t])+'%':'no resistance')).join(', ')+`, Total Elemental Resistances ${elemental}%, Total Resistance ${total}%`;
+    lines.push(`<div class="def-line resistance-line"><b class="def-label">Resistances</b><div class="def-items" aria-label="${esc(aria)}">${resistances}<span class="def-totals"><span class="def-total" data-tooltip="Total Elemental Resistances" tabindex="0" aria-label="Total Elemental Resistances: ${elemental}%">${elemental}%</span><span aria-hidden="true">·</span><span class="def-total" data-tooltip="Total Resistance" tabindex="0" aria-label="Total Resistance: ${total}%">${total}%</span></span></div></div>`);
   }
-  if(directLife)rows.push({label:'Maximum Life',value:'+'+fmt(directLife,Number.isInteger(directLife)?0:1),col:'var(--text)'});
+  const item=(label,value)=>`<span class="def-item"><span>${esc(label)}</span><b>${esc(value)}</b></span>`;
+  const lifeItems=[];
+  if(directLife)lifeItems.push(item('Maximum Life','+'+fmt(directLife,Number.isInteger(directLife)?0:1)));
+  if(sums.lifePct)lifeItems.push(item('Increased Life','+'+fmt(sums.lifePct.v,Number.isInteger(sums.lifePct.v)?0:1)+'%'));
   if(strength){
     const strengthValue='+'+fmt(strength,Number.isInteger(strength)?0:1);
-    rows.push({label:'Strength from item',value:strengthValue,col:'var(--text)'});
+    lifeItems.push(item('Strength',strengthValue));
     if(game){
       const life=strength*(game==='poe2'?2:0.5);
-      rows.push({label:'Life from Strength',value:'+'+fmt(life,Number.isInteger(life)?0:1),col:'var(--text)'});
+      lifeItems.push(item('From Strength','+'+fmt(life,Number.isInteger(life)?0:1)));
       strengthNote=`Calculated using ${game==='poe2'?'PoE 2 (+2 Life per Strength)':'PoE 1 (+1 Life per 2 Strength)'} rules; only Strength on this item is included.`;
     }else{
-      rows.push({label:'Life from Strength',value:'Select game',col:'var(--text)'});
+      lifeItems.push(item('From Strength','Select game'));
       strengthNote='This item does not identify the game version. Select PoE 1 or PoE 2 above to calculate Life from Strength.';
     }
   }
-  if(directLife||strength){
+  if(directLife||strength||sums.lifePct){
     const strengthLife=strength&&game?strength*(game==='poe2'?2:0.5):0;
     const totalLife=directLife+strengthLife;
-    rows.push({label:'Total Life',value:strength&&!game?'Select game':'+'+fmt(totalLife,Number.isInteger(totalLife)?0:1),col:'var(--gold)',total:true,title:'Maximum Life plus Life from Strength'});
+    const lifeValue=directLife||strength
+      ?strength&&!game?'Select game':'+'+fmt(totalLife,Number.isInteger(totalLife)?0:1)
+      :'+'+fmt(sums.lifePct.v,Number.isInteger(sums.lifePct.v)?0:1)+'%';
+    const lifeLabel=directLife||strength?'Total Life':'Increased Life';
+    lines.push(`<div class="def-line life-line"><b class="def-label">Life</b><div class="def-items"><span class="def-item total life-total" title="${esc(lifeLabel+' '+lifeValue)}" aria-label="${esc(lifeLabel+' '+lifeValue)}"><b>${esc(lifeValue)}</b></span><details class="life-details"><summary title="Show Life details" aria-label="Show Life details">i</summary><div class="life-popover" role="tooltip"><div class="life-breakdown">${lifeItems.join('')}</div>${strengthNote?`<p class="life-note">${esc(strengthNote)}</p>`:''}</div></details></div></div>`);
   }
-  DEFENCE_PROPERTIES.forEach(p=>{const e=properties[p.k];if(e)rows.push({label:e.label,value:fmt(e.value),col:'var(--text)'})});
+  const otherItems=[];
+  DEFENCE_PROPERTIES.forEach(p=>{const e=properties[p.k];if(e)otherItems.push(item(e.label,fmt(e.value)))});
   DEFENCE_MODS.forEach(d=>{
     const e=sums[d.k];
-    if(e&&!properties[d.k]&&d.k!=='life')rows.push({label:d.label,value:'+'+fmt(e.v,Number.isInteger(e.v)?0:1)+d.unit,col:'var(--text)'});
+    if(e&&!properties[d.k]&&d.k!=='life'&&d.k!=='lifePct')otherItems.push(item(d.label,'+'+fmt(e.v,Number.isInteger(e.v)?0:1)+d.unit));
   });
-  if(!rows.length)return '';
-  return `<div class="sec">Defensive stats</div><div class="ostats">${rows.map(r=>`<div class="orow${r.total?' total':''}"${r.title?` title="${r.title}"`:''}><span class="on" style="color:${r.col}">${esc(r.label)}</span><span class="ov">${r.value}</span></div>`).join('')}</div>${strengthNote?`<p class="hint" style="margin:8px 0 0">${strengthNote}</p>`:''}`;
+  if(otherItems.length)lines.push(`<div class="def-line"><b class="def-label">Other</b><div class="def-items">${otherItems.join('')}</div></div>`);
+  if(!lines.length)return '';
+  return `<div class="sec">Defensive stats</div><div class="defstats">${lines.join('')}</div>`;
 }
 
 /* ---------- compare ---------- */
@@ -1080,6 +1244,52 @@ function pasteItem(){
 }
 
 /* ---------- wiring ---------- */
+function gameModeOptions(){return [...document.querySelectorAll('.game-option')]}
+function focusGameModeOption(index){
+  const options=gameModeOptions(),selected=options[(index+options.length)%options.length];
+  options.forEach((option,i)=>option.tabIndex=i===(index+options.length)%options.length?0:-1);
+  selected.focus();
+}
+function openGameModeMenu(){
+  const menu=$('gameModeOptions'),button=$('gameModeButton'),options=gameModeOptions();
+  menu.hidden=false;button.setAttribute('aria-expanded','true');
+  focusGameModeOption(Math.max(0,options.findIndex(option=>option.dataset.value===$('gameMode').value)));
+}
+function closeGameModeMenu(returnFocus=false){
+  $('gameModeOptions').hidden=true;
+  $('gameModeButton').setAttribute('aria-expanded','false');
+  if(returnFocus)$('gameModeButton').focus();
+}
+function chooseGameMode(option){
+  if(!option)return;
+  const value=option.dataset.value;
+  $('gameMode').value=value;
+  $('gameModeValue').textContent=option.textContent.trim();
+  gameModeOptions().forEach(item=>{
+    const selected=item===option;
+    item.setAttribute('aria-selected',String(selected));
+    item.tabIndex=selected?0:-1;
+  });
+  closeGameModeMenu(true);
+  $('gameMode').dispatchEvent(new Event('change',{bubbles:true}));
+}
+$('gameModeButton').addEventListener('click',()=>{
+  if($('gameModeButton').getAttribute('aria-expanded')==='true')closeGameModeMenu();
+  else openGameModeMenu();
+});
+$('gameModeButton').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();openGameModeMenu()}
+});
+$('gameModeOptions').addEventListener('click',e=>chooseGameMode(e.target.closest('.game-option')));
+$('gameModeOptions').addEventListener('keydown',e=>{
+  const option=e.target.closest('.game-option'),options=gameModeOptions(),index=options.indexOf(option);
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();focusGameModeOption(index+(e.key==='ArrowDown'?1:-1))}
+  else if(e.key==='Home'){e.preventDefault();focusGameModeOption(0)}
+  else if(e.key==='End'){e.preventDefault();focusGameModeOption(options.length-1)}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseGameMode(option)}
+  else if(e.key==='Escape'){e.preventDefault();closeGameModeMenu(true)}
+  else if(e.key==='Tab')closeGameModeMenu();
+});
 idsW.forEach(id=>$(id).addEventListener('input',()=>{if(pastedW)pastedW.edited=true;update()}));
 idsI.forEach(id=>$(id).addEventListener('input',()=>{if(pastedI)pastedI.edited=true;update()}));
 $('btnPaste').addEventListener('click',pasteItem);
@@ -1098,6 +1308,8 @@ $('clearC').addEventListener('click',()=>{cmpList=[];update()});
 $('cmpResult').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;cmpList.splice(+b.dataset.rm,1);update()});
 $('bar').addEventListener('click',()=>{const el=$('res'+tab);try{el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}catch(e){el.scrollIntoView()}});
 document.addEventListener('click',e=>{
+  if(!e.target.closest('.life-details'))document.querySelectorAll('.life-details[open]').forEach(details=>{details.open=false});
+  if(!e.target.closest('.game-select'))closeGameModeMenu();
   const a=e.target.closest('[data-addc]');
   if(a){
     const info=a.dataset.addc==='W'?pastedW:pastedI;
@@ -1108,14 +1320,14 @@ document.addEventListener('click',e=>{
   }
   const b=e.target.closest('[data-sample]');if(!b)return;
   if(b.dataset.sample==='W'){
-    pastedW=null;
-    setRanges('',{physical:[142,237],fire:[0,0],cold:[0,0],lightning:[2,167],chaos:[0,0]});
-    $('aps').value='1.49';$('crit').value='6.7';
+    pastedW=randomWeaponSample();
+    setRanges('',pastedW.w);
+    $('aps').value=pastedW.w.aps;$('crit').value=pastedW.w.crit;$('critMulti').value='';
   }else if(b.dataset.sample==='C'){
     cmpList=[];SAMPLE_RINGS.forEach(t=>parseItems(t).forEach(it=>cmpList.push(cmpPrep(it))));
   }else{
-    pastedI=null;
-    setRanges('i-',{physical:[3,4],fire:[5,9],cold:[0,0],lightning:[1,12],chaos:[0,0]});
+    pastedI=randomItemSample();
+    setRanges('i-',pastedI.src.sums);
   }
   update();
 });
