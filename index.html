@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PoE item DPS</title>
-<meta name="claude:search" content="A colour-coded Path of Exile DPS calculator with a premium black and silver interface. Type in or paste a weapon's damage ranges, attack speed and crit stats to see total, physical and elemental DPS, a donut chart of each damage type's share, and a visual crit breakdown. Pasted items also show defensive totals such as resistances, life, energy shield, and strength-derived life using the selected game's rules. A second tab takes the added damage on any ring, gloves, boots, body armour, belt, amulet or jewel and shows the DPS it adds.">
+<meta name="claude:search" content="A Path of Exile 1 and 2 item calculator for weapon DPS, damage breakdowns, defensive stats, same-type item comparisons, and gear assembly. Assemble equipment by slot and view added damage by type, endgame-adjusted resistances, added Life, and other parsed defenses.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -20,7 +20,7 @@
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:radial-gradient(1200px 500px at 50% -120px,#161a20 0%,var(--bg) 70%) no-repeat,var(--bg);background-attachment:fixed;color:var(--text);font:16px/1.45 var(--body);padding-bottom:84px;min-height:100%}
+body{display:flex;flex-direction:column;background:radial-gradient(1200px 500px at 50% -120px,#161a20 0%,var(--bg) 70%) no-repeat,var(--bg);background-attachment:fixed;color:var(--text);font:16px/1.45 var(--body);padding-bottom:48px;min-height:100vh}
 </style>
 </head>
 <body>
@@ -35,7 +35,7 @@ h1{font:700 26px/1.1 var(--display);letter-spacing:.05em;color:var(--gold);margi
 .seg button{background:none;border:0;color:var(--muted);font:600 15px var(--body);padding:9px 22px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s}
 .seg button:hover{color:var(--text)}
 .seg button[aria-selected=true]{background:var(--gold);color:#111318}
-.wrap{max-width:1120px;margin:0 auto;padding:8px 16px 28px}
+.wrap{flex:1 0 auto;width:100%;max-width:1120px;margin:0 auto;padding:8px 16px 28px}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:20px;align-items:start}
 .left,.right{display:grid;gap:16px;min-width:0}
 .right{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3a3f48 transparent;align-content:start}
@@ -199,14 +199,7 @@ input.caution{border-color:var(--warn)}
 .def-item b,.def-res{color:var(--stat-color,var(--text));font-weight:700;font-variant-numeric:tabular-nums}
 .def-res{white-space:nowrap}
 .def-sep{color:var(--muted)}
-.def-totals{display:inline-flex;align-items:center;gap:5px;border-left:1px solid var(--line2);padding-left:7px;color:var(--gold);font-size:12px;font-weight:700;white-space:nowrap;margin-left:5px}
-.def-total{position:relative;display:inline-block;cursor:help}
-.def-total:before,.def-total:after{position:absolute;z-index:20;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .12s ease,transform .12s ease}
-.def-total:after{right:0;bottom:calc(100% + 8px);padding:6px 9px;border:1px solid var(--line2);border-radius:7px;background:var(--panel2);box-shadow:0 8px 22px #000b;color:var(--text);content:attr(data-tooltip);font:600 12px var(--body);white-space:nowrap;transform:translateY(3px)}
-.def-total:before{right:4px;bottom:calc(100% + 2px);width:8px;height:8px;border-right:1px solid var(--line2);border-bottom:1px solid var(--line2);background:var(--panel2);content:"";transform:rotate(45deg)}
-.def-total:hover:before,.def-total:hover:after,.def-total:focus-visible:before,.def-total:focus-visible:after{visibility:visible;opacity:1}
-.def-total:hover:after,.def-total:focus-visible:after{transform:translateY(0)}
-.def-total:focus-visible{outline:1px solid var(--gold);outline-offset:3px;border-radius:2px}
+.def-res-total{display:inline-block;color:var(--gold);font-size:12px;font-weight:700;white-space:nowrap;margin-left:5px}
 .def-item.total b{color:var(--gold)}
 .life-line .def-items{align-items:center}
 .life-total{font-size:15px}
@@ -219,7 +212,7 @@ input.caution{border-color:var(--warn)}
 .life-breakdown{display:grid;gap:7px}
 .life-breakdown .def-item{justify-content:space-between;gap:18px}
 .life-note{max-width:310px;margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.4}
-@media (max-width:560px){.def-line{grid-template-columns:80px minmax(0,1fr);gap:8px}.def-items{gap:5px 9px}.resistance-line{grid-template-columns:65px minmax(0,1fr);gap:4px}.resistance-line .def-items{gap:2px 3px}.resistance-line .def-totals{font-size:10px;margin-left:2px}}
+@media (max-width:560px){.def-line{grid-template-columns:80px minmax(0,1fr);gap:8px}.def-items{gap:5px 9px}.resistance-line{grid-template-columns:65px minmax(0,1fr);gap:4px}.resistance-line .def-items{gap:2px 3px}.resistance-line .def-res-total{font-size:10px;margin-left:2px}}
 .secrow:first-child{margin-top:0}
 .secrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .addc{padding:4px 12px;font-size:13px;letter-spacing:0;text-transform:none;font-family:var(--body)}
@@ -240,6 +233,7 @@ input.caution{border-color:var(--warn)}
   .ccard .rm{width:28px;height:28px;top:6px;right:5px;font-size:15px}
   .cstat{flex-wrap:wrap;gap:2px 6px;padding:6px}
   .cstat b{font-size:19px}
+  .ccard .cdef{grid-template-columns:1fr}
   .tl.trow{flex-wrap:wrap}
   .dl{font-size:12px;padding-left:6px}
   .ccard .socks,.ccard .sockets{transform:scale(.85)}
@@ -252,6 +246,65 @@ input.caution{border-color:var(--warn)}
 .cstat{display:flex;align-items:baseline;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#090b0e}
 .cstat span{color:var(--muted);font-size:13px}
 .cstat b{font:700 24px var(--display);font-variant-numeric:tabular-nums}
+.cdef{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;border-top:1px solid var(--line);padding:8px 2px 0}
+.cdef div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-width:0}
+.cdef span{color:var(--muted);font-size:12px}
+.cdef b{color:var(--gold);font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.assemble-summary{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.assemble-card{min-width:0;padding:14px;border:1px solid var(--line);border-radius:10px;background:#090b0e}
+.assemble-card h3{margin:0 0 10px;color:var(--gold);font:700 12px var(--display);letter-spacing:.08em;text-transform:uppercase}
+.assemble-total{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.assemble-total b{font:700 25px var(--display);font-variant-numeric:tabular-nums;color:var(--text)}
+.assemble-total span,.assemble-note{color:var(--muted);font-size:12px}
+.assemble-empty{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:13px}
+.assemble-zero-donut{position:relative;width:104px;height:104px;flex:none}
+.assemble-zero-donut svg{display:block;width:100%;height:100%}
+.assemble-zero-donut .dc{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.assemble-zero-donut .dc b{font:700 20px var(--display);color:var(--muted)}
+.assemble-zero-donut .dc span{color:var(--muted);font-size:10px}
+.assemble-res-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.assemble-res{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:baseline;padding:8px;border:1px solid var(--line);border-radius:8px}
+.assemble-res span{color:var(--stat-color,var(--text));font-weight:600;font-size:13px}
+.assemble-res b{color:var(--stat-color,var(--text));font-size:16px;font-variant-numeric:tabular-nums}
+.assemble-res small{grid-column:1/-1;color:var(--muted);font-size:10px}
+.assemble-life-detail{display:grid;gap:4px;margin-top:8px}
+.assemble-other{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.assemble-other span{padding:4px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:12px}
+.gear-inventory{display:grid;justify-items:center;gap:14px;margin:12px auto 20px}
+.gear-board{box-sizing:border-box;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"main main helmet off" "gloves body body amulet" "boots belt ring1 ring2";gap:10px;width:min(100%,860px);padding:14px;border-radius:16px;background:#1e2b41;box-shadow:inset 0 1px #ffffff12}
+.gear-slot{min-width:0;min-height:0}
+.slot-main{grid-area:main}.slot-helmet{grid-area:helmet}.slot-off{grid-area:off}.slot-body{grid-area:body}.slot-gloves{grid-area:gloves}.slot-boots{grid-area:boots}.slot-belt{grid-area:belt}.slot-amulet{grid-area:amulet}.slot-ring1{grid-area:ring1}.slot-ring2{grid-area:ring2}
+.gear-piece{position:relative;min-width:0}
+.gear-piece .tip{height:auto;min-height:0;overflow:visible;font-size:12px;line-height:1.4;text-align:left}
+.gear-piece .tipi{display:none}
+.gear-piece .tiph{justify-content:flex-start;padding:10px 38px 10px 12px}
+.gear-piece .tipn{text-align:left}
+.gear-piece .tipn b{font-size:14px}
+.gear-piece .tsec{padding:7px 10px;text-align:left}
+.gear-remove{position:absolute;top:5px;right:5px;z-index:4;width:24px;height:24px;padding:0;border:1px solid #ffffff20;border-radius:50%;background:#080d18dd;color:#e5e8ed;font-size:15px;line-height:1}
+.gear-remove:hover{border-color:var(--gold);color:var(--gold)}
+.gear-empty{display:flex;min-height:104px;align-items:center;padding:14px;border:1px dashed #ffffff20;border-radius:9px;background:#111b2d8c;color:var(--muted);font-size:12px}
+.gear-extras{display:grid;gap:14px;width:min(100%,980px)}
+.gear-extra-group{display:grid;gap:7px}
+.gear-extra-group h3{margin:0;color:var(--muted);font:700 11px var(--display);letter-spacing:.08em;text-transform:uppercase}
+.gear-extra-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.assemble-input{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.assemble-input h3{margin:0 0 6px;color:var(--gold);font:700 12px var(--display);letter-spacing:.08em;text-transform:uppercase}
+.assemble-input .hint{margin-bottom:8px}
+body.assemblemode .top,body.assemblemode .wrap{max-width:1680px}
+.site-footer{position:fixed;z-index:4;left:0;right:0;bottom:0;width:100%;max-width:1680px;margin:0 auto;padding:10px 16px;background:#080a0d;border-top:1px solid var(--line);color:var(--muted);font-size:12px;text-align:center}
+.site-footer a{color:var(--gold);text-decoration:none}
+.site-footer a:hover{text-decoration:underline}
+@media (max-width:1100px){.assemble-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.assemble-damage{grid-column:1/-1}}
+@media (max-width:900px){
+  .gear-board{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"main main" "helmet off" "body body" "gloves boots" "belt amulet" "ring1 ring2"}
+}
+@media (max-width:480px){
+  .gear-board{grid-template-columns:minmax(0,1fr);grid-template-areas:"main" "off" "helmet" "body" "gloves" "boots" "belt" "amulet" "ring1" "ring2"}
+}
+@media (max-width:600px){
+  .assemble-summary{grid-template-columns:minmax(0,1fr)}.assemble-damage{grid-column:auto}
+}
 .clegend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;font-weight:600;margin:0 0 14px}
 .clegend .c-hi{color:var(--good)}.clegend .c-mid{color:var(--warn)}.clegend .c-lo{color:var(--bad)}
 .clegend small{color:var(--muted);font-weight:400}
@@ -279,8 +332,8 @@ body.cmpmode .top,body.cmpmode .wrap{max-width:1360px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#080a0d;border:0;border-top:1px solid var(--gold-dim);border-radius:0;padding:12px 18px;display:none;justify-content:space-between;align-items:baseline;z-index:5;width:100%}
 .bar b{font:700 26px var(--display);color:var(--gold);font-variant-numeric:tabular-nums}
 .bar span{color:var(--muted);font-size:13px}
-@media (max-width:900px){.bar{display:flex}}
-@media (min-width:901px){body{padding-bottom:28px}}
+@media (max-width:900px){body{padding-bottom:130px}.bar{display:flex;bottom:38px}.site-footer{padding:7px 12px;font-size:11px}}
+@media (min-width:901px){body{padding-bottom:48px}}
 @media (min-width:1400px){
   .top,.wrap{max-width:1680px}
   .cols{grid-template-columns:minmax(0,1fr) 620px;gap:24px}
@@ -322,19 +375,20 @@ body.cmpmode .top,body.cmpmode .wrap{max-width:1360px}
   .tcap{font-size:11px;margin:3px 2px 5px}
   .def-line{padding:4px 2px}
   .def-items{gap:2px 4px}
-  .def-totals{font-size:10px;margin-left:1px}
+  .def-res-total{font-size:10px;margin-left:1px}
 }
 </style>
 
 <header class="top">
   <div class="brand">
     <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2 31 17 17 32 3 17Z" fill="none" stroke="var(--gold)" stroke-width="2"/><path d="M17 9 25 17 17 25 9 17Z" fill="var(--gold)"/></svg>
-    <div><h1>PoE item DPS</h1><p class="sub">Weapon DPS, item damage and defences, or compare up to 4 items</p></div>
+    <div><h1>PoE item DPS</h1><p class="sub">Weapon DPS, item stats, comparison, and gear assembly</p></div>
   </div>
   <div class="seg" role="tablist" aria-label="What to calculate">
     <button type="button" role="tab" id="tabW" aria-selected="true" aria-controls="panelW">Weapon</button>
     <button type="button" role="tab" id="tabI" aria-selected="false" aria-controls="panelI" tabindex="-1">Other item</button>
     <button type="button" role="tab" id="tabC" aria-selected="false" aria-controls="panelC" tabindex="-1">Compare</button>
+    <button type="button" role="tab" id="tabA" aria-selected="false" aria-controls="panelA" tabindex="-1">Assemble</button>
   </div>
 </header>
 
@@ -393,7 +447,17 @@ body.cmpmode .top,body.cmpmode .wrap{max-width:1360px}
 
       <section class="card" id="panelC" role="tabpanel" aria-labelledby="tabC" hidden>
         <h2><span>Compare<span class="cnt" id="cmpCount"></span></span><button type="button" class="quiet" id="clearC">Clear all</button></h2>
-        <p class="hint" style="margin:0">Paste one item at a time and press Read Pasted Item. Modifiers with the same wording are compared across the items.</p>
+        <p class="hint" style="margin:0">Paste up to four items of the same type. Weapons can be compared with other weapons; non-weapons must share an Item Class.</p>
+      </section>
+      <section class="card" id="panelA" role="tabpanel" aria-labelledby="tabA" hidden>
+        <h2><span>Assemble gear</span><button type="button" class="quiet" id="clearA">Clear all</button></h2>
+        <p class="hint">Paste one item above and choose Read Pasted Item to place it into the matching gear slot. Rings allow two; jewels and other items are unlimited.</p>
+        <div class="assemble-input">
+          <h3>Custom Mods</h3>
+          <p class="hint">Add one modifier per line. Recognized added damage, Life, Strength, Resistance, and defensive lines affect the totals; other lines remain visible but are not counted.</p>
+          <textarea id="customMods" rows="4" spellcheck="false" placeholder="Adds 2 to 5 Fire Damage to Attacks&#10;+20 to maximum Life&#10;+15% to Fire Resistance"></textarea>
+          <button type="button" id="addCustomMods">Add Custom Mods</button>
+        </div>
       </section>
     </div>
 
@@ -410,9 +474,15 @@ body.cmpmode .top,body.cmpmode .wrap{max-width:1360px}
         <h2>Compare items</h2>
         <div id="cmpResult"></div>
       </section>
+      <section class="card" id="resA" aria-live="polite" hidden>
+        <h2>Assembled build stats</h2>
+        <div id="assembleResult"></div>
+      </section>
     </div>
   </div>
 </main>
+
+<footer class="site-footer">Built by @Jeepers · YouTube: <a href="https://www.youtube.com/@jeepers__" target="_blank" rel="noopener noreferrer">@jeepers__</a></footer>
 
 <button type="button" class="bar" id="bar" aria-label="Scroll to the result"><span id="barLbl">Weapon DPS</span><b id="barDps">0</b></button>
 
@@ -708,8 +778,9 @@ function dpsHead(info,label){return info?`<div class="sec">${label}</div>`:''}
 function addBtn(info){
   if(!info.src)return '';
   const has=cmpList.some(c=>c.raw===info.src.raw),full=cmpList.length>=CMAX;
-  const label=has?'In compare list':full?'Compare is full':'Add to compare';
-  return `<button type="button" class="ghost addc" data-addc="${info.slot}"${has||full?' disabled':''}>${label}</button>`;
+  const issue=compareIssue(info.src);
+  const label=has?'In compare list':full?'Compare is full':issue?'Different item type':'Add to compare';
+  return `<button type="button" class="ghost addc" data-addc="${info.slot}"${has||full||issue?' disabled title="'+esc(issue||label)+'"':''}>${label}</button>`;
 }
 function tipHTML(info){
   if(!info)return '';
@@ -812,8 +883,8 @@ function gameFor(info){
   const poe2=/^Critical Hit Chance:/im.test(raw)||/^Item Class:\s*(?:Crossbows?|Quarterstaves|Spears?)\b/im.test(raw);
   return poe1===poe2?null:poe2?'poe2':'poe1';
 }
-function defensiveStats(info){
-  if(!info||!info.tip)return '';
+function readDefensiveData(info){
+  if(!info||!info.tip)return null;
   const res={fire:0,cold:0,lightning:0,chaos:0},resPresent={fire:false,cold:false,lightning:false,chaos:false},sums={},properties={};
   let hasRes=false,strength=0;
   info.tip.secs.forEach(sec=>{
@@ -845,15 +916,35 @@ function defensiveStats(info){
       }
     });
   });
+  return {res,resPresent,sums,properties,hasRes,strength};
+}
+function defensiveTotals(info,data=readDefensiveData(info)){
+  if(!data)return {life:'0',resistance:0};
+  const directLife=data.sums.life?data.sums.life.v:0;
+  const game=data.strength?gameFor(info):null;
+  const strengthLife=data.strength&&game?data.strength*(game==='poe2'?2:0.5):0;
+  const totalLife=directLife+strengthLife;
+  const hasLife=!!(directLife||data.strength||data.sums.lifePct);
+  const life=directLife||data.strength
+    ?data.strength&&!game?'Select game':'+'+fmt(totalLife,Number.isInteger(totalLife)?0:1)
+    :data.sums.lifePct?'+'+fmt(data.sums.lifePct.v,Number.isInteger(data.sums.lifePct.v)?0:1)+'%'
+    :'0';
+  return {life,resistance:sumOf(data.res,TYPES.slice(1)),game,directLife,strengthLife,totalLife,hasLife};
+}
+function defensiveStats(info){
+  const data=readDefensiveData(info);
+  if(!data)return '';
+  const {res,resPresent,sums,properties,hasRes,strength}=data;
+  const totals=defensiveTotals(info,data);
   const lines=[];
   let strengthNote='';
-  const directLife=sums.life?sums.life.v:0;
-  const game=strength?gameFor(info):null;
+  const directLife=totals.directLife;
+  const game=totals.game;
   if(hasRes){
     const resistances=TYPES.slice(1).map(t=>`<b class="def-res" style="color:${cv(t)}">${resPresent[t]?fmt(res[t])+'%':'-'}</b>`).join('<span class="def-sep" aria-hidden="true">/</span>');
-    const elemental=fmt(sumOf(res,ELEM)),total=fmt(sumOf(res,TYPES.slice(1)));
-    const aria=TYPES.slice(1).map(t=>NAMES[t]+' '+(resPresent[t]?fmt(res[t])+'%':'no resistance')).join(', ')+`, Total Elemental Resistances ${elemental}%, Total Resistance ${total}%`;
-    lines.push(`<div class="def-line resistance-line"><b class="def-label">Resistances</b><div class="def-items" aria-label="${esc(aria)}">${resistances}<span class="def-totals"><span class="def-total" data-tooltip="Total Elemental Resistances" tabindex="0" aria-label="Total Elemental Resistances: ${elemental}%">${elemental}%</span><span aria-hidden="true">·</span><span class="def-total" data-tooltip="Total Resistance" tabindex="0" aria-label="Total Resistance: ${total}%">${total}%</span></span></div></div>`);
+    const total=fmt(sumOf(res,TYPES.slice(1)));
+    const aria=TYPES.slice(1).map(t=>NAMES[t]+' '+(resPresent[t]?fmt(res[t])+'%':'no resistance')).join(', ')+`, Total Resistance ${total}%`;
+    lines.push(`<div class="def-line resistance-line"><b class="def-label">Resistances</b><div class="def-items" aria-label="${esc(aria)}">${resistances}<span class="def-res-total">(${total}%)</span></div></div>`);
   }
   const item=(label,value)=>`<span class="def-item"><span>${esc(label)}</span><b>${esc(value)}</b></span>`;
   const lifeItems=[];
@@ -872,11 +963,7 @@ function defensiveStats(info){
     }
   }
   if(directLife||strength||sums.lifePct){
-    const strengthLife=strength&&game?strength*(game==='poe2'?2:0.5):0;
-    const totalLife=directLife+strengthLife;
-    const lifeValue=directLife||strength
-      ?strength&&!game?'Select game':'+'+fmt(totalLife,Number.isInteger(totalLife)?0:1)
-      :'+'+fmt(sums.lifePct.v,Number.isInteger(sums.lifePct.v)?0:1)+'%';
+    const lifeValue=totals.life;
     const lifeLabel=directLife||strength?'Total Life':'Increased Life';
     lines.push(`<div class="def-line life-line"><b class="def-label">Life</b><div class="def-items"><span class="def-item total life-total" title="${esc(lifeLabel+' '+lifeValue)}" aria-label="${esc(lifeLabel+' '+lifeValue)}"><b>${esc(lifeValue)}</b></span><details class="life-details"><summary title="Show Life details" aria-label="Show Life details">i</summary><div class="life-popover" role="tooltip"><div class="life-breakdown">${lifeItems.join('')}</div>${strengthNote?`<p class="life-note">${esc(strengthNote)}</p>`:''}</div></details></div></div>`);
   }
@@ -894,6 +981,7 @@ function defensiveStats(info){
 /* ---------- compare ---------- */
 const CMAX=4;
 let cmpList=[];
+let assembleItems=[],nextAssemblyId=1;
 const NUM=/[+-]?\d+(?:\.\d+)?/g;
 const nf=x=>String(+(+x).toFixed(2));
 const SKIP_PROP=/^(Item Level|Level|Str|Dex|Int|Requirements|Limited to|Sockets|Weapon Range|Radius|Item Class|Rarity|Stack Size)$/i;
@@ -935,10 +1023,28 @@ function rankVals(values){
 function cmpMetric(it){
   if(it.kind==='weapon'){
     const v=TYPES.reduce((a,t)=>a+(it.w[t][0]+it.w[t][1])/2,0)*it.w.aps;
-    return v>0?{label:'Total DPS',type:'W',v}:null;
+    return {label:'Total DPS',type:'W',v};
   }
   const v=TYPES.reduce((a,t)=>a+(it.sums[t][0]+it.sums[t][1])/2,0);
-  return v>0?{label:'Added damage',type:'I',v}:null;
+  return {label:'Added damage',type:'I',v};
+}
+function compareCategory(it){
+  if(it.kind==='weapon')return 'weapon';
+  const itemClass=it.raw.match(/^Item Class:\s*(.+)$/im)?.[1].trim().toLowerCase().replace(/\s+/g,' ');
+  if(!itemClass)return null;
+  if(/\bjewels?\b/.test(itemClass))return 'jewel';
+  const common={rings:'ring',amulets:'amulet',belts:'belt',helmets:'helmet',gloves:'glove',boots:'boot',jewels:'jewel','body armours':'body armour','body armors':'body armor'};
+  return common[itemClass]||itemClass;
+}
+function compareIssue(it){
+  const category=compareCategory(it);
+  if(!category)return `Cannot compare ${it.name}: its Item Class is missing.`;
+  if(cmpList.length&&cmpList[0].category!==category){
+    const expected=cmpList[0].category==='weapon'?'weapons':cmpList[0].category;
+    const actual=category==='weapon'?'weapons':category;
+    return `Compare only accepts ${expected} right now; this item is ${actual}. Clear the comparison to switch types.`;
+  }
+  return '';
 }
 function cmpPrep(it){
   const tip=parseTooltip(it.raw),vals={};
@@ -947,7 +1053,7 @@ function cmpPrep(it){
     sec.forEach(raw=>{const k=cmpKey(raw);if(k)vals[k.key]=(vals[k.key]||0)+k.mean});
   });
   const mt=makeTip(it);
-  return {name:it.name,raw:it.raw,tip,vals,metric:cmpMetric(it),used:mt.used,w:mt.w};
+  return {name:it.name,raw:it.raw,tip,vals,metric:cmpMetric(it),used:mt.used,w:mt.w,category:compareCategory(it)};
 }
 const SAMPLE_RINGS=[
 `Item Class: Rings
@@ -1004,21 +1110,186 @@ function updateCompare(){
   const legend=cmpList.length>1?'<div class="clegend"><span class="c-hi">Highest</span>'+(cmpList.length>2?'<span class="c-mid">In between</span>':'')+'<span class="c-lo">Lowest</span><small>The right-hand number is measured against the highest value: ▲ Best, or ▼ how far behind it is. Modifiers found on only one item are not coloured.</small></div>':'';
   res.innerHTML=legend+'<div class="cgrid">'+cmpList.map((c,i)=>{
     const info={tip:c.tip,used:c.used,w:c.w,bare:true,cmpRes:maps[i]};
+    const defenses=defensiveTotals({tip:c.tip,src:{raw:c.raw}});
     const m=mm[i];
-    const st=c.metric?`<div class="cstat${m?' c-'+m.cls:''}"><span>${c.metric.label}</span><b>${fmt(c.metric.v,1)}</b>${m&&m.delta?`<em class="dl">${m.delta}</em>`:''}</div>`:'';
-    return `<div class="ccard">${st}<div class="tw"><button type="button" class="rm" data-rm="${i}" aria-label="Remove ${esc(c.name)}">×</button>${tipHTML(info)}</div></div>`;
+    const metric=c.metric.v===0?'0':fmt(c.metric.v,1);
+    const st=`<div class="cstat${m?' c-'+m.cls:''}"><span>${c.metric.label}</span><b>${metric}</b>${m&&m.delta?`<em class="dl">${m.delta}</em>`:''}</div>`;
+    return `<div class="ccard">${st}<div class="tw"><button type="button" class="rm" data-rm="${i}" aria-label="Remove ${esc(c.name)}">×</button>${tipHTML(info)}</div><div class="cdef"><div><span>Total Life</span><b>${esc(defenses.life)}</b></div><div><span>Total Resistance</span><b>${fmt(defenses.resistance)}%</b></div></div></div>`;
   }).join('')+'</div>';
+}
+const ASSEMBLE_SLOTS=[
+  {id:'mainHand',label:'Main Hand',className:'slot-main',limit:1},
+  {id:'offHand',label:'Off-hand',className:'slot-off',limit:1},
+  {id:'helmet',label:'Helmet',className:'slot-helmet',limit:1},
+  {id:'body',label:'Body Armour',className:'slot-body',limit:1},
+  {id:'gloves',label:'Gloves',className:'slot-gloves',limit:1},
+  {id:'boots',label:'Boots',className:'slot-boots',limit:1},
+  {id:'belt',label:'Belt',className:'slot-belt',limit:1},
+  {id:'amulet',label:'Amulet',className:'slot-amulet',limit:1},
+  {id:'ring1',label:'Ring 1',className:'slot-ring1',limit:1},
+  {id:'ring2',label:'Ring 2',className:'slot-ring2',limit:1},
+  {id:'jewels',label:'Jewels',limit:null,group:true},
+  {id:'misc',label:'Other Items',limit:null,group:true},
+  {id:'custom',label:'Custom Mods',limit:null,group:true}
+];
+function itemClassText(it){
+  return it.raw.match(/^Item Class:\s*(.+)$/im)?.[1].trim()||'';
+}
+function assemblySlot(it){
+  const occupied=id=>assembleItems.some(e=>e.slot===id);
+  const className=itemClassText(it).toLowerCase();
+  if(it.kind==='weapon'){
+    if(!occupied('mainHand'))return {id:'mainHand'};
+    if(!occupied('offHand'))return {id:'offHand'};
+    return {error:'Main Hand and Off-hand are full. Remove an item before adding another weapon.'};
+  }
+  if(/\b(?:quivers?|shields?|foci|focus)\b/.test(className)){
+    return occupied('offHand')?{error:'Off-hand is full. Remove its item before adding another.'}:{id:'offHand'};
+  }
+  if(/\brings?\b/.test(className)){
+    if(!occupied('ring1'))return {id:'ring1'};
+    if(!occupied('ring2'))return {id:'ring2'};
+    return {error:'Both Ring slots are full. Remove a ring before adding another.'};
+  }
+  const fixed=[
+    [/\bamulets?\b/,'amulet','Amulet'],
+    [/\bbelts?\b/,'belt','Belt'],
+    [/\bhelmets?\b/,'helmet','Helmet'],
+    [/\bbody\s+armou?rs?\b/,'body','Body Armour'],
+    [/\bgloves?\b/,'gloves','Gloves'],
+    [/\bboots?\b/,'boots','Boots']
+  ];
+  for(const [re,id,label] of fixed){
+    if(!re.test(className))continue;
+    return occupied(id)?{error:`${label} slot is full. Remove its item before adding another.`}:{id};
+  }
+  if(/\bjewels?\b/.test(className))return {id:'jewels'};
+  return {id:'misc'};
+}
+function addAssemble(text,say){
+  if(!/Item Class:|Rarity:/i.test(text)){say('warn','That does not look like item text. Hover an item in game and press Ctrl+C.');return}
+  const added=[],errors=[];
+  parseItems(text).forEach(it=>{
+    const target=assemblySlot(it);
+    if(target.error){errors.push(target.error);return}
+    const item=cmpPrep(it);
+    assembleItems.push({...item,id:nextAssemblyId++,slot:target.id,kind:it.kind,added:it.added,sums:it.sums});
+    added.push(it.name+' → '+ASSEMBLE_SLOTS.find(s=>s.id===target.id).label);
+  });
+  if(!added.length){say('warn',errors.join(' ')||'No item could be read.');return}
+  $('paste').value='';
+  say(errors.length?'warn':'ok','Added '+added.join(', ')+'.'+(errors.length?' '+errors.join(' '):''));
+  update();
+}
+function addCustomMods(){
+  const text=$('customMods').value.trim(),st=$('status');
+  if(!text){st.className='pill warn';st.textContent='Enter one or more custom modifier lines first.';return}
+  const raw=`Item Class: Miscellaneous
+Rarity: Normal
+Custom Mods
+--------
+${text}`;
+  const it=parseItems(raw)[0];
+  if(!it){st.className='pill warn';st.textContent='The custom modifiers could not be read.';return}
+  const item=cmpPrep(it);
+  assembleItems.push({...item,id:nextAssemblyId++,slot:'custom',kind:'gear',sums:it.sums});
+  $('customMods').value='';
+  st.className='pill ok';st.textContent='Custom modifiers added to Assemble.';
+  update();
+}
+function assemblyGame(){
+  return gameFor({src:{raw:assembleItems.map(i=>i.raw).join('\n')}});
+}
+function assembleTotals(){
+  const damage={};TYPES.forEach(t=>damage[t]=[0,0]);
+  const res={fire:0,cold:0,lightning:0,chaos:0},other={};
+  let directLife=0,strength=0,lifePct=0;
+  assembleItems.forEach(item=>{
+    const ranges=item.kind==='weapon'?item.added:item.sums;
+    if(ranges)TYPES.forEach(t=>{damage[t][0]+=ranges[t][0];damage[t][1]+=ranges[t][1]});
+    const data=readDefensiveData({tip:item.tip,src:{raw:item.raw}});
+    if(!data)return;
+    TYPES.slice(1).forEach(t=>res[t]+=data.res[t]);
+    directLife+=data.sums.life?data.sums.life.v:0;
+    lifePct+=data.sums.lifePct?data.sums.lifePct.v:0;
+    strength+=data.strength;
+    DEFENCE_PROPERTIES.forEach(p=>{
+      const property=data.properties[p.k];
+      if(property){
+        const stat=other[p.k]||(other[p.k]={label:p.label,value:0,unit:''});
+        stat.value+=property.value;
+      }
+    });
+    DEFENCE_MODS.forEach(d=>{
+      if(d.k==='life'||d.k==='lifePct')return;
+      const value=data.sums[d.k]?data.sums[d.k].v:0;
+      if(!value)return;
+      const stat=other[d.k]||(other[d.k]={label:d.label,value:0,unit:d.unit});
+      stat.value+=value;
+    });
+  });
+  const avg={};TYPES.forEach(t=>avg[t]=(damage[t][0]+damage[t][1])/2);
+  const game=strength?assemblyGame():null;
+  const strengthLife=strength&&game?strength*(game==='poe2'?2:0.5):0;
+  const totalLife=directLife+strengthLife;
+  const lifeValue=strength&&!game
+    ?'Select game'
+    :directLife||strength?'+'+fmt(totalLife,Number.isInteger(totalLife)?0:1):'0';
+  return {damage,avg,totalAdded:sumOf(avg,TYPES),res,other,directLife,strength,strengthLife,lifePct,totalLife,lifeValue,game};
+}
+function assembleSlotHTML(slot){
+  if(slot.group)return '';
+  const item=assembleItems.find(i=>i.slot===slot.id);
+  const content=item
+    ?gearPieceHTML(item)
+    :`<div class="gear-empty">Empty ${esc(slot.label)}</div>`;
+  return `<section class="gear-slot ${slot.className}" aria-label="${esc(slot.label)}">${content}</section>`;
+}
+function gearPieceHTML(item){
+  const name=item.tip.names[0]||item.name;
+  const info=tipHTML({tip:item.tip,used:item.used,w:item.w,bare:true});
+  return `<div class="gear-piece"><button type="button" class="gear-remove" data-assemble-remove="${item.id}" aria-label="Remove ${esc(name)}">×</button>${info}</div>`;
+}
+function assembleGroupHTML(slot){
+  const items=assembleItems.filter(i=>i.slot===slot.id);
+  if(!items.length)return '';
+  const pieces=items.map(gearPieceHTML).join('');
+  return `<section class="gear-extra-group"><h3>${esc(slot.label)} <span>· ${items.length}</span></h3><div class="gear-extra-items ${slot.id==='misc'?'other-items':slot.id}">${pieces}</div></section>`;
+}
+function updateAssemble(){
+  const total=assembleTotals(),lifeDetail=[];
+  if(total.directLife)lifeDetail.push('+'+fmt(total.directLife,Number.isInteger(total.directLife)?0:1)+' flat Life');
+  if(total.strength)lifeDetail.push(total.game
+    ?'+'+fmt(total.strength)+' Strength → +'+fmt(total.strengthLife,Number.isInteger(total.strengthLife)?0:1)+' Life'
+    :'+'+fmt(total.strength)+' Strength · select a game version to calculate its Life');
+  if(total.lifePct)lifeDetail.push('+'+fmt(total.lifePct,Number.isInteger(total.lifePct)?0:1)+'% increased maximum Life');
+  const resistance=TYPES.slice(1).map(t=>{
+    const endgame=total.res[t]-60;
+    return `<div class="assemble-res" style="--stat-color:${cv(t)}"><span>${NAMES[t]}</span><b>${fmt(endgame,Number.isInteger(endgame)?0:1)}%</b><small>${fmt(total.res[t],Number.isInteger(total.res[t])?0:1)}% from items − 60%</small></div>`;
+  }).join('');
+  const other=Object.values(total.other).filter(s=>s.value).map(s=>`<span>${esc(s.label)} +${fmt(s.value,Number.isInteger(s.value)?0:1)}${s.unit}</span>`).join('');
+  const totalDamage=total.totalAdded?fmt(total.totalAdded,1):'0';
+  const damageChart=total.totalAdded>0?split(total.avg,v=>fmt(v,1)):`<div class="assemble-empty"><div class="assemble-zero-donut"><svg viewBox="0 0 124 124" aria-hidden="true"><circle cx="62" cy="62" r="42" fill="none" stroke="#282c33" stroke-width="20"/></svg><div class="dc"><b>0</b><span>Added</span></div></div><span>No added damage found on equipped items.</span></div>`;
+  const inventory=`<div class="gear-inventory"><div class="gear-board" role="group" aria-label="Equipped gear">${ASSEMBLE_SLOTS.map(assembleSlotHTML).join('')}</div><div class="gear-extras">${ASSEMBLE_SLOTS.filter(slot=>slot.group).map(assembleGroupHTML).join('')}</div></div>`;
+  $('assembleResult').innerHTML=`${inventory}<div class="assemble-summary">
+    <section class="assemble-card assemble-damage"><h3>Total Added Damage</h3><div class="assemble-total"><b>${totalDamage}</b><span>average per hit · type breakdown</span></div>${damageChart}</section>
+    <section class="assemble-card"><h3>Total Resistances · Endgame −60%</h3><div class="assemble-res-grid">${resistance}</div><p class="assemble-note">Shown after the endgame penalty; values are not capped.</p></section>
+    <section class="assemble-card"><h3>Total Added Life</h3><div class="assemble-total"><b>${esc(total.lifeValue)}</b><span>from equipped items</span></div><div class="assemble-life-detail">${lifeDetail.length?lifeDetail.map(x=>`<span class="assemble-note">${esc(x)}</span>`).join(''):'<span class="assemble-note">No Life modifiers found.</span>'}</div></section>
+    ${other?`<section class="assemble-card" style="grid-column:1/-1"><h3>Other Defensive Stats</h3><div class="assemble-other">${other}</div></section>`:''}
+  </div>`;
 }
 function addCompare(text,say){
   if(!/Item Class:|Rarity:/i.test(text)){say('warn','That does not look like item text. Hover an item in game and press Ctrl+C.');return}
-  const added=[];let full=false;
+  const added=[];let full=false,issue='';
   parseItems(text).forEach(it=>{
     if(cmpList.length>=CMAX){full=true;return}
+    const problem=compareIssue(it);
+    if(problem){issue=problem;return}
     cmpList.push(cmpPrep(it));added.push(it.name);
   });
-  if(!added.length){say('warn','Compare is full ('+CMAX+' items). Remove one first.');return}
+  if(!added.length){say('warn',issue||'Compare is full ('+CMAX+' items). Remove one first.');return}
   $('paste').value='';
-  say(full?'warn':'ok','Added '+added.join(', ')+' ('+cmpList.length+' of '+CMAX+')'+(full?'. The rest did not fit.':'.'));
+  say(full||issue?'warn':'ok','Added '+added.join(', ')+' ('+cmpList.length+' of '+CMAX+')'+(issue?' · '+issue:full?'. The rest did not fit.':'.'));
   update();
 }
 
@@ -1117,21 +1388,22 @@ function updateItem(){
 }
 
 function paintBar(){
-  $('barDps').textContent=tab==='W'?barW:tab==='I'?barI:cmpList.length+' / '+CMAX;
-  $('barLbl').textContent=tab==='W'?'Weapon DPS':tab==='I'?'Average damage added':'Items compared';
+  $('barDps').textContent=tab==='W'?barW:tab==='I'?barI:tab==='C'?cmpList.length+' / '+CMAX:assembleItems.length+' items';
+  $('barLbl').textContent=tab==='W'?'Weapon DPS':tab==='I'?'Average damage added':tab==='C'?'Items compared':'Assembled items';
 }
 function setTab(t){
   tab=t;
-  document.querySelector('.cols').classList.toggle('wide',t==='C');
+  document.querySelector('.cols').classList.toggle('wide',t==='C'||t==='A');
   document.body.classList.toggle('cmpmode',t==='C');
-  ['W','I','C'].forEach(k=>{
+  document.body.classList.toggle('assemblemode',t==='A');
+  ['W','I','C','A'].forEach(k=>{
     const on=(k===t);
     $('panel'+k).hidden=!on;$('res'+k).hidden=!on;
     $('tab'+k).setAttribute('aria-selected',on);$('tab'+k).tabIndex=on?0:-1;
   });
   paintBar();
 }
-function update(){updateWeapon();updateItem();updateCompare();paintBar()}
+function update(){updateWeapon();updateItem();updateCompare();updateAssemble();paintBar()}
 
 /* ---------- item text reader ---------- */
 
@@ -1162,6 +1434,10 @@ function parseChunk(chunk){
   });
   if(isWeapon){
     const w={physical:[0,0],fire:[0,0],cold:[0,0],lightning:[0,0],chaos:[0,0],crit:0,aps:0,guessed:false};
+    const added={};TYPES.forEach(t=>added[t]=[0,0]);
+    adds.filter(a=>!/spells?/i.test(a.tail)&&!/\b(if|while|when|against|per|recently|for each)\b/i.test(a.tail)).forEach(a=>{
+      added[a.type][0]+=a.min;added[a.type][1]+=a.max;
+    });
     let m;
     if(m=chunk.match(/^Physical Damage:\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/m))w.physical=[+m[1],+m[2]];
     if(m=chunk.match(/^Chaos Damage:\s*(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)/m))w.chaos=[+m[1],+m[2]];
@@ -1189,7 +1465,7 @@ function parseChunk(chunk){
     }
     if(m=chunk.match(/^Critical (?:Strike|Hit) Chance:\s*([\d.]+)%/m))w.crit=+m[1];
     if(m=chunk.match(/^Attacks per Second:\s*([\d.]+)/m))w.aps=+m[1];
-    return {kind:'weapon',name,w,raw:chunk};
+    return {kind:'weapon',name,w,added,raw:chunk};
   }
   const sums={};TYPES.forEach(t=>sums[t]=[0,0]);
   const shown=adds.map(a=>{
@@ -1212,6 +1488,7 @@ function pasteItem(){
   const say=(cls,msg)=>{st.className='pill '+cls;st.textContent=msg};
   if(!text.trim()){say('warn','Paste the item text into the box first.');return}
   if(tab==='C'){addCompare(text,say);return}
+  if(tab==='A'){addAssemble(text,say);return}
   const items=parseItems(text);
   const weapons=items.filter(i=>i.kind==='weapon'),gear=items.filter(i=>i.kind==='gear'&&i.lines.some(l=>!l.skip));
   const gearAny=items.filter(i=>i.kind==='gear'&&i.lines.length);
@@ -1293,11 +1570,12 @@ $('gameModeOptions').addEventListener('keydown',e=>{
 idsW.forEach(id=>$(id).addEventListener('input',()=>{if(pastedW)pastedW.edited=true;update()}));
 idsI.forEach(id=>$(id).addEventListener('input',()=>{if(pastedI)pastedI.edited=true;update()}));
 $('btnPaste').addEventListener('click',pasteItem);
+$('addCustomMods').addEventListener('click',addCustomMods);
 $('gameMode').addEventListener('change',update);
 $('paste').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();pasteItem()}});
 $('clearW').addEventListener('click',()=>{idsW.forEach(id=>$(id).value='');pastedW=null;update()});
 $('clearI').addEventListener('click',()=>{idsI.forEach(id=>$(id).value='');pastedI=null;update()});
-const ORDER=['W','I','C'];
+const ORDER=['W','I','C','A'];
 ORDER.forEach((k,i)=>{
   $('tab'+k).addEventListener('click',()=>setTab(k));
   $('tab'+k).addEventListener('keydown',e=>{
@@ -1305,7 +1583,9 @@ ORDER.forEach((k,i)=>{
   });
 });
 $('clearC').addEventListener('click',()=>{cmpList=[];update()});
+$('clearA').addEventListener('click',()=>{assembleItems=[];nextAssemblyId=1;$('customMods').value='';update()});
 $('cmpResult').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;cmpList.splice(+b.dataset.rm,1);update()});
+$('assembleResult').addEventListener('click',e=>{const b=e.target.closest('[data-assemble-remove]');if(!b)return;assembleItems=assembleItems.filter(i=>i.id!==+b.dataset.assembleRemove);update()});
 $('bar').addEventListener('click',()=>{const el=$('res'+tab);try{el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}catch(e){el.scrollIntoView()}});
 document.addEventListener('click',e=>{
   if(!e.target.closest('.life-details'))document.querySelectorAll('.life-details[open]').forEach(details=>{details.open=false});
@@ -1314,6 +1594,8 @@ document.addEventListener('click',e=>{
   if(a){
     const info=a.dataset.addc==='W'?pastedW:pastedI;
     if(!info||!info.src||cmpList.length>=CMAX||cmpList.some(c=>c.raw===info.src.raw))return;
+    const issue=compareIssue(info.src);
+    if(issue){const st=$('status');st.className='pill warn';st.textContent=issue;return}
     cmpList.push(cmpPrep(info.src));
     const st=$('status');st.className='pill ok';st.textContent='Added '+info.src.name+' to compare ('+cmpList.length+' of '+CMAX+').';
     update();return;
